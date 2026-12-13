@@ -1,0 +1,16 @@
+{
+  "name": "Cubicle 98",
+  "short_name": "Cubicle 98",
+  "description": "An office career simulator on a retro 1998 desktop. Climb from Mailroom Trainee to CEO.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2f7d7a",
+  "theme_color": "#0a246a",
+  "orientation": "any",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
