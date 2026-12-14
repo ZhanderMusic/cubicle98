@@ -128,7 +128,7 @@ body.hh #calPop{bottom:52px;left:4px;right:4px;width:auto}body.hh .cweek{grid-te
 @keyframes drift{from{transform:translate(-40px,-10px)}to{transform:translate(40px,10px)}}
 </style>
 <div id="os" class="screen" hidden>
-  <div id="desk"><div id="decor"></div><div id="shelf"></div><div id="edge" hidden></div><div class="icons" id="icons"></div>
+  <div id="d2wait" hidden><div class="dlg"><div class="tbar"><span class="ttl"><b>Display 2</b></span></div><div class="dbody"><span id="d2wi"></span><div><b>Display connected for next shift.</b><br><small>Log on and start a shift on Display 1. This screen becomes your second desktop.</small></div></div><div class="dbtns"><button class="btn" id="d2wOff">Disconnect</button></div></div></div><div id="desk"><div id="decor"></div><div id="shelf"></div><div id="edge" hidden></div><div class="icons" id="icons"></div>
     <button id="dphone" aria-label="Desk phone"><div class="hs"></div><div class="pb"><div class="lcd" id="dlcd">MERIDIAN</div><div class="keys"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="side"><span class="lamp"></span><b></b><b></b><b></b></div></div><span class="plabel">Desk phone, Line 1</span></button>
   </div>
   <div id="start" hidden><div class="sband">WorkStation <small>98</small></div><div class="sitems" id="sitems"></div></div>
@@ -427,8 +427,8 @@ body.big{font-size:15px}body.big .ml td,body.big .mbody,body.big .doc{font-size:
 <style>
 #edge{position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;pointer-events:none;color:#fff;font:700 13px/1.2 Tahoma,sans-serif;text-shadow:1px 1px #000;background:linear-gradient(var(--edir,90deg),transparent,rgba(166,202,240,.55));opacity:.55;transition:all .3s}
 #edge.right{right:0;top:0;bottom:0;width:8px;--edir:90deg}#edge.left{left:0;top:0;bottom:0;width:8px;--edir:270deg}#edge.above{top:0;left:0;right:0;height:8px;--edir:0deg}#edge.below{bottom:0;left:0;right:0;height:8px;--edir:180deg}
-#edge.hot{opacity:1;background:linear-gradient(var(--edir),transparent,#ffb020);animation:blink 1s steps(2) infinite}
-#edge.hot.right,#edge.hot.left{width:34px;writing-mode:vertical-rl}#edge.hot.above,#edge.hot.below{height:30px}
+#edge.hot{opacity:1;animation:eflash .9s infinite;font-size:14px}@keyframes eflash{0%,55%{background:linear-gradient(var(--edir),rgba(255,59,31,0),#ff3b1f);box-shadow:0 0 34px 6px rgba(255,59,31,.8)}56%,100%{background:linear-gradient(var(--edir),rgba(255,59,31,0),rgba(255,59,31,.35));box-shadow:none}}
+#edge.hot.right,#edge.hot.left{width:42px;writing-mode:vertical-rl}#edge.hot.above,#edge.hot.below{height:36px}
 body.d2 #desk::after{content:"Display 2";font-size:44px}
 body.d2 #startBtn{font-weight:700}
 #trayLink{display:flex;align-items:center;gap:3px;font-weight:700;font-size:13px;padding:0 4px;border:1px solid transparent;cursor:var(--hand,pointer);background:none}
@@ -457,6 +457,9 @@ button:disabled,.btn:disabled{cursor:var(--cur,default)}
 body.linked .tbtn[data-w=mv]{display:grid}
 #ghost{position:fixed;left:-30000px;top:0;width:2000px;height:2000px;overflow:hidden;pointer-events:none}
 .win.remote>.tbar .ttl b::after{content:" (from Display 1)";font-weight:400;opacity:.8}
+.icons.free{display:block;right:6px;pointer-events:none}.icons.free .ic{position:absolute;pointer-events:auto}.ic.dragging{opacity:.7;z-index:5}
+#dphone.dragging{opacity:.8;z-index:6}
+#d2wait{position:fixed;inset:0;z-index:200000;display:grid;place-items:center;background:var(--desk,#2f7d7a)}#d2wait[hidden]{display:none}#d2wait .dlg{width:min(420px,92vw)}#d2wait .dbody{padding:16px;display:flex;gap:14px;align-items:center;font-size:15px}
 #edge.drop{opacity:1;background:linear-gradient(var(--edir),transparent,#3ec46d);width:34px}
 #edge.drop.above,#edge.drop.below{height:30px;width:auto}
 </style>
@@ -1501,7 +1504,7 @@ function updPhone(){
  d.classList.toggle('ring',!!ringing);d.classList.toggle('busy',!!busy);
  $('#dlcd').textContent=ringing?`RING ${c.cid}`:busy?'LINE 1 IN USE':S?`MERIDIAN ${fmt(S.min)}`:'MERIDIAN';
  const t=$('#trayPhone');t.innerHTML=ico('phone',18);t.classList.toggle('ring',!!ringing);t.title=ringing?'Incoming call: click to answer':'Desk phone';
- if(S&&has('call'))d.hidden=phoneD2()||HH();updEdge(ringing&&phoneD2()?'Phone ringing on Display 2':'');pushState();
+ if(S&&has('call'))d.hidden=phoneD2()||HH();updEdge(ringing&&phoneD2()?'☎ Phone ringing on Display 2':'');pushState();
 }
 function updPat(){const i=wins.call&&wins.call.el.querySelector('#patI'),c=S.call;if(!i||!c)return;const p=Math.max(0,c.wait/c.max*100);i.style.width=p+'%';i.classList.toggle('low',p<35)}
 function renderCall(b){
@@ -2143,7 +2146,8 @@ const UPD={files:updFiles,cal:updCal,appr:updAppr,safety:updSafety};Object.entri
 try{BC=new BroadcastChannel('cubicle98-link')}catch(e){}
 const lsend=m=>{if(BC&&LINK.code)try{BC.postMessage({...m,code:LINK.code,from:LINK.role})}catch(e){}};
 const phoneD2=()=>LINK.role==='host'&&LINK.ok&&meta.set.d2phone;
-const d2set=()=>({orient:meta.set.d2orient,pos:meta.set.d2pos,phone:meta.set.d2phone});
+const d2icons=()=>{if(!S||!save.started)return[];const all=[...WORK_ICONS,...DESK_ICONS.filter(x=>!WORK_ICONS.includes(x))];return(meta.set.icon2||[]).map(id=>all.find(x=>x[0]===id)).filter(x=>x&&(!x[3]||has(x[3]))).map(x=>[x[0],x[1],x[2]])};
+const d2set=()=>({orient:meta.set.d2orient,pos:meta.set.d2pos,phone:meta.set.d2phone,icons:d2icons()});
 function hostStart(){if(!BC)return;if(LINK.role!=='host'){LINK.role='host';LINK.code=String(ri(1000,9999));LINK.ok=false}}
 function hostStop(){lsend({t:'bye'});LINK.role=null;LINK.code=null;LINK.ok=false;updLink()}
 function updLink(){document.body.classList.toggle('linked',LINK.role==='host'&&LINK.ok);const t=$('#trayLink');if(t)t.hidden=!(LINK.ok&&LINK.role==='host');updEdge('');if(S&&!D2)renderDesk();if(wins.disp&&!D2)renderDisp(wins.disp.el.querySelector('.wbody'))}
@@ -2174,6 +2178,9 @@ if(BC)BC.onmessage=e=>{const m=e.data;if(!m||!LINK.code||m.code!==LINK.code)retu
   else if(m.t==='wev')hostWev(m);
   else if(m.t==='wback'&&R2.has(m.id)){R2.delete(m.id);const w=wins[m.id];if(w){$('#desk').append(w.el);const dk=$('#desk'),sd=meta.set.d2pos;w.el.style.left=(sd==='right'?Math.max(4,dk.clientWidth-w.el.offsetWidth-20):sd==='left'?110:Math.max(110,(dk.clientWidth-w.el.offsetWidth)/2))+'px';w.el.style.top=(sd==='below'?Math.max(4,dk.clientHeight-w.el.offsetHeight-20):30)+'px';focusWin(m.id);snd('mail')}}
   else if(m.t==='wclose'&&R2.has(m.id))closeWin(m.id);
+  else if(m.t==='iconback'){meta.set.icon2=(meta.set.icon2||[]).filter(x=>x!==m.id);persist();if(S&&!D2)renderDesk();pushState(true);snd('mail')}
+  else if(m.t==='phoneback'){meta.set.d2phone=false;persist();if(S&&!D2){renderDesk();updPhone()}pushState(true);toast('Phone moved','Your desk phone is back on Display 1.')}
+  else if(m.t==='openD2'&&S&&!S.over&&WINS[m.id]){if(R2.has(m.id)){lsend({t:'wfocus',id:m.id})}else{if(m.id==='bin')openIcon('bin');else openWin(m.id);moveOther(m.id)}}
   else if(m.t==='wsize'&&wins[m.id]&&R2.has(m.id)){wins[m.id].el.style.width=m.w+'px';wins[m.id].el.style.height=m.h+'px';lastBody[m.id]=''}
   else if(m.t==='wopenhost'&&WINS[m.id]){openWin(m.id);const w=wins[m.id];if(w){const dk=$('#desk'),sd=meta.set.d2pos;w.el.style.left=(sd==='right'?Math.max(4,dk.clientWidth-w.el.offsetWidth-20):110)+'px'}snd('mail')}
   else if(m.t==='call'&&S){({answer:()=>answer(),pick:()=>pick(m.i),xfer:()=>transfer(m.to),msg:()=>takeMsg(),hang:()=>hangup(),slip:()=>saveSlip(m.f)})[m.a]();pushState(true)}}
@@ -2190,10 +2197,13 @@ if(BC)BC.onmessage=e=>{const m=e.data;if(!m||!LINK.code||m.code!==LINK.code)retu
 addEventListener('pagehide',()=>{if(LINK.ok||LINK.role==='d2')lsend({t:'bye'})});
 function d2join(code){LINK.role='d2';LINK.code=code;let n=0;const h=$('#d2h');if(h)h.textContent='Looking for Display 1…';const iv=setInterval(()=>{if(D2){clearInterval(iv);return}lsend({t:'hello'});if(++n>14){clearInterval(iv);LINK.role=null;LINK.code=null;const h=$('#d2h');if(h)h.textContent='No main display found with that code. Check the code, and keep the main window open and visible.'}},700)}
 let d2cfg=null,d2sig='',d2saveSig='';
+const D2NAT=[['board','Work Board','cal'],['hb','Employee Handbook','book'],['dir','Company Directory','dir'],['org','Org Chart','org'],['rec','My Record','rec']];
+function d2icons_render(){const nat=new Set(D2NAT.map(x=>x[0]));$('#icons').innerHTML=[...D2NAT.map(x=>[...x,0]),...((d2cfg&&d2cfg.icons)||[]).filter(x=>!nat.has(x[0])).map(x=>[...x,1])].map(([id,t,i,h])=>`<button class="ic" data-o="${id}" ${h?'data-h="1"':''}>${ico(i,32)}<span>${t}</span></button>`).join('');layoutIcons();wireIcons();placePhone();wirePhone()}
+function d2waitUI(on){const w=$('#d2wait');if(!w)return;w.hidden=!on;if(on)$('#d2wi').innerHTML=ico('dir',40)}
 function enterD2(cfg){
  D2=true;d2cfg=cfg;document.body.classList.add('d2','linked');$('#lpanel').hidden=true;show('os');closeAll();
  S={min:0,running:false,over:true,call:null,items:[],orgLoc:null,mails:[]};setLoc();
- $('#icons').innerHTML=[['board','Work Board','cal'],['hb','Employee Handbook','book'],['dir','Company Directory','dir'],['org','Org Chart','org'],['rec','My Record','rec']].map(([id,t,i])=>`<button class="ic" data-o="${id}">${ico(i,32)}<span>${t}</span></button>`).join('');
+ d2icons_render();d2waitUI(true);
  $('#sitems').innerHTML=[['board','Work Board','cal'],['hb','Employee Handbook','book'],['dir','Company Directory','dir'],['org','Org Chart','org'],['rec','My Record','rec'],null,['d2off','Disconnect Display 2','door']].map(s=>s?`<button class="si" data-s="${s[0]}" role="menuitem">${ico(s[2],24)}<span>${s[1]}</span></button>`:'<div class="sep"></div>').join('');
  $('#startBtn').innerHTML=ico('logo',18)+'Display 2';$('#trayMail').hidden=true;$('#trayPhone').hidden=true;$('#dphone').hidden=true;
  d2layout();
@@ -2210,7 +2220,8 @@ function d2layout(){
 function d2apply(m){
  const ss=JSON.stringify(m.save);if(ss!==d2saveSig){d2saveSig=ss;save=m.save;setLoc()}
  if(JSON.stringify(m.eq)!==JSON.stringify(meta.eq)){meta.eq=m.eq;applyTheme()}
- const cfgChanged=JSON.stringify(m.set)!==JSON.stringify(d2cfg);d2cfg=m.set;if(cfgChanged)d2layout();
+ const iconsChanged=JSON.stringify((m.set||{}).icons)!==JSON.stringify((d2cfg||{}).icons),cfgChanged=JSON.stringify({...m.set,icons:0})!==JSON.stringify({...d2cfg,icons:0});d2cfg=m.set;if(cfgChanged)d2layout();if(iconsChanged||cfgChanged)d2icons_render();
+ d2waitUI(!m.st.shift);
  const st=m.st,old=S;S={...S,min:st.min||0,running:!!st.running,over:st.shift?!!st.over:true,call:st.shift?st.call:null,items:st.shift?st.items:[],shift:st.shift,xp:st.xp,hasCall:st.hasCall};
  $('#clock').textContent=st.shift?fmt(S.min):'--:--';
  const xb=$('#xpb');if(st.shift&&st.xp){$('i',xb).style.width=(st.xp.need?Math.min(100,st.xp.cur/st.xp.need*100):100)+'%';$('small',xb).textContent=st.xp.need?`${st.xp.cur} / ${st.xp.need}`:'Top rank'}
@@ -2225,7 +2236,7 @@ function d2phoneUI(){
  const d=$('#dphone'),c=S&&S.call,ph=c&&c.phase,ringing=ph==='ring',busy=ph&&!['ring','ended'].includes(ph);
  d.hidden=!(d2cfg&&d2cfg.phone&&S&&S.hasCall&&S.shift);d.classList.toggle('ring',!!ringing);d.classList.toggle('busy',!!busy);
  $('#dlcd').textContent=ringing?`RING ${c.cid}`:busy?'LINE 1 IN USE':S&&S.shift?`MERIDIAN ${fmt(S.min)}`:'MERIDIAN';
- const e=$('#edge');if(e&&d2cfg){const opp={right:'left',left:'right',above:'below',below:'above'}[d2cfg.pos];e.className=opp;e.textContent=''}
+ const e=$('#edge');if(e&&d2cfg){const opp={right:'left',left:'right',above:'below',below:'above'}[d2cfg.pos],r1=ringing&&!d2cfg.phone;e.hidden=false;e.className=opp+(r1?' hot':'');e.textContent=r1?'☎ Phone ringing on Display 1':''}
 }
 function renderBoard(b){
  b.innerHTML='<div class="doc sunk" style="padding:0;display:flex;flex-direction:column"><div class="swtool" style="padding:6px 8px;background:var(--g)"><b>Open work</b><span id="wbc"></span></div><div class="wbl" id="wbl"></div></div>';
@@ -2531,9 +2542,49 @@ const APP_ICONS=[['notes','Sticky Notes','note'],['calc','Calculator','calc']];
 const WORK_ICONS=[['siem','Threat Console','shld','siem'],['code','Code Audit','codei','vuln'],['crypto','CryptoLab','keyi','cipher'],['ticket','ServiceDesk','ticket','ticket'],['contract','Contract Review','scroll','contract'],['access','Access Control','badge','access'],['ship','Shipping Desk','box','ship'],['incident','Incident Command','siren','incident'],['mail','Outpost Mail','mail','mail'],['sheet','SheetWorks','sheet','sheet'],['files','File Cabinet','cab','file'],['cal','Day Planner','cal','cal'],['appr','Approvals','stamp','doc'],['safety','Safety Desk','hat','safety']];
 const DESK_ICONS=[...WORK_ICONS,['hb','Employee Handbook','book'],['rec','My Record','rec'],['bin','Recycle Bin','bin','mail']];
 const CO_ICONS=[['train','Training','cert'],['jobs','Careers','brief'],['org','Org Chart','org'],['dir','Company Directory','dir'],['hb','Employee Handbook','book'],['rec','My Record','rec']];
+
+/* ---------- movable icons and phone (both displays) ---------- */
+const D2L_KEY='cubicle98.d2layout';
+let d2loc={};try{d2loc=JSON.parse(localStorage.getItem(D2L_KEY))||{}}catch(e){d2loc={}}
+const posStore=()=>{if(D2){d2loc.ipos=d2loc.ipos||{};return d2loc}meta.set.ipos=meta.set.ipos||{};return meta.set};
+const posSave=()=>{if(D2){try{localStorage.setItem(D2L_KEY,JSON.stringify(d2loc))}catch(e){}}else persist()};
+function layoutIcons(){
+ const box=$('#icons');if(!box)return;const free=!HH();box.classList.toggle('free',free);if(!free){box.querySelectorAll('.ic').forEach(b=>{b.style.left=b.style.top=''});return}
+ const st=posStore(),H=Math.max(200,$('#desk').clientHeight-16),per=Math.max(1,Math.floor(H/84));let n=0;
+ box.querySelectorAll('.ic').forEach(b=>{const p=st.ipos[b.dataset.o];if(p){b.style.left=p.x+'px';b.style.top=p.y+'px'}else{b.style.left=Math.floor(n/per)*94+'px';b.style.top=(n%per)*84+'px';n++}});
+}
+function edgeSide(){return D2?{right:'left',left:'right',above:'below',below:'above'}[(d2cfg&&d2cfg.pos)||'right']:(meta.set.d2pos||'right')}
+function overEdge(x,y){if(!linked())return false;const dr=$('#desk').getBoundingClientRect(),sd=edgeSide(),m=8;return sd==='right'?x>=dr.right-m:sd==='left'?x<=dr.left+m:sd==='above'?y<=dr.top+m:y>=dr.bottom-m}
+function edgeHint(on,label){const e=$('#edge');if(!e)return;if(on){e.hidden=false;e.className=edgeSide()+' drop';e.textContent=label}else{if(D2)d2phoneUI();else updEdge('')}}
+function makeDraggable(el,{key,onDrop,cross,label,grid}){
+ el.addEventListener('pointerdown',e=>{
+  if(HH()||e.button!==0)return;const dk=$('#desk').getBoundingClientRect(),r=el.getBoundingClientRect(),ox=e.clientX-r.left,oy=e.clientY-r.top,sx=e.clientX,sy=e.clientY;let moving=false,over=false;
+  const mv=ev=>{if(!moving&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<5)return;if(!moving){moving=true;el.classList.add('dragging');try{el.setPointerCapture(e.pointerId)}catch(x){}}
+   const par=el.offsetParent.getBoundingClientRect();let x=ev.clientX-par.left-ox,y=ev.clientY-par.top-oy;x=Math.max(0,Math.min(x,dk.width-el.offsetWidth-(par.left-dk.left)));y=Math.max(0,Math.min(y,dk.height-el.offsetHeight-(par.top-dk.top)));
+   el.style.left=x+'px';el.style.top=y+'px';el.style.right='auto';if(cross){over=overEdge(ev.clientX,ev.clientY);edgeHint(over,label())}};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(!moving)return;el.classList.remove('dragging');el._dragged=Date.now();
+   if(cross&&over){edgeHint(false);cross();return}if(cross)edgeHint(false);
+   let x=parseInt(el.style.left),y=parseInt(el.style.top);if(grid){x=Math.round(x/grid)*grid;y=Math.round(y/grid)*grid;el.style.left=x+'px';el.style.top=y+'px'}onDrop(x,y)};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);
+ });
+ el.addEventListener('click',e=>{if(el._dragged&&Date.now()-el._dragged<300){e.stopImmediatePropagation();e.preventDefault()}},true);
+}
+function wireIcons(){
+ $('#icons').querySelectorAll('.ic').forEach(b=>{if(b._dw)return;b._dw=1;const id=b.dataset.o,host=!!b.dataset.h;
+  makeDraggable(b,{grid:4,label:()=>D2?'Release: Display 1':'Release: Display 2',
+   onDrop:(x,y)=>{const st=posStore();st.ipos[id]={x,y};posSave()},
+   cross:(D2&&!host)?null:()=>{if(D2){lsend({t:'iconback',id});b.remove()}else{meta.set.icon2=[...new Set([...(meta.set.icon2||[]),id])];persist();renderDesk();pushState(true);snd('mail')}}})});
+}
+function wirePhone(){const ph=$('#dphone');if(ph._dw)return;ph._dw=1;
+ makeDraggable(ph,{label:()=>D2?'Release: phone to Display 1':'Release: phone to Display 2',
+  onDrop:(x,y)=>{const st=posStore();st.phonePos={x,y};posSave()},
+  cross:()=>{if(D2)lsend({t:'phoneback'});else{meta.set.d2phone=true;persist();if(wins.call&&!(S&&S.call&&S.call.phase!=='ended'))closeWin('call');updPhone();pushState(true);toast('Phone moved','Your desk phone is on Display 2 now.')}}});
+}
+function placePhone(){const ph=$('#dphone'),p=posStore().phonePos;if(p&&!HH()){ph.style.left=p.x+'px';ph.style.top=p.y+'px';ph.style.right='auto'}else{ph.style.left='';ph.style.top='';ph.style.right=''}}
 function renderDesk(){
  const myWork=WORK_ICONS.filter(x=>has(x[3])).sort((a,b)=>types().indexOf(a[3])-types().indexOf(b[3]));
- $('#icons').innerHTML=[...myWork,...DESK_ICONS.filter(x=>!WORK_ICONS.includes(x)&&(!x[3]||has(x[3])))].map(([id,t,i])=>`<button class="ic" data-o="${id}">${ico(i,32)}<span>${t}</span></button>`).join('');
+ const on2=new Set(linked()?(meta.set.icon2||[]):[]);
+ $('#icons').innerHTML=[...myWork,...DESK_ICONS.filter(x=>!WORK_ICONS.includes(x)&&(!x[3]||has(x[3])))].filter(x=>!on2.has(x[0])).map(([id,t,i])=>`<button class="ic" data-o="${id}">${ico(i,32)}<span>${t}</span></button>`).join('');layoutIcons();wireIcons();placePhone();wirePhone();
  const acc=APP_ICONS.filter(a=>meta.own[a[0]]);
  const SI=[...myWork,...(has('call')?[['call','Meridian Voice','phone']]:[]),null,...CO_ICONS,...(acc.length?[null,...acc]:[]),null,['tour','Show me around','book'],...(HH()?[]:[['disp','Display settings…','dir']]),['break','Take a break','brk'],['leave','Leave early…','door']];
  $('#sitems').innerHTML=SI.map(s=>s?`<button class="si" data-s="${s[0]}" role="menuitem">${ico(s[2],24)}<span>${s[1]}</span></button>`:'<div class="sep"></div>').join('');
@@ -2553,8 +2604,9 @@ function renderDecor(){
  const np=$('#nplate');np.hidden=!o.nameplate||D2;if(o.nameplate)np.textContent=`${save.name} · ${role().t}`;
 }
 function updCoffee(){const b=$('#coffee');if(!b)return;b.hidden=!meta.own.coffee||D2||!S;if(b.hidden)return;b.innerHTML=ico('mug',18)+(S.freeze>0?` ${S.freeze}s`:save.coffeeDay===save.day?' Used':' Coffee');b.disabled=save.coffeeDay===save.day&&!(S.freeze>0)}
-const openIcon=id=>{if(id==='bin'){openWin('mail');if(S){S.folder='deleted';S.sel=null;updMail()}}else openWin(id)};
+const openIcon=id=>{if(D2){const b=document.querySelector(`#icons .ic[data-o="${id}"]`);if(b&&b.dataset.h){lsend({t:'openD2',id});return}}if(id==='bin'){openWin('mail');if(S){S.folder='deleted';S.sel=null;updMail()}}else openWin(id)};
 $('#icons').addEventListener('click',e=>{const b=e.target.closest('.ic');document.querySelectorAll('.ic').forEach(x=>x.classList.toggle('sel',x===b));if(b&&HH())openIcon(b.dataset.o)});
+$('#d2wOff').onclick=()=>{lsend({t:'bye'});location.reload()};
 $('#icons').addEventListener('dblclick',e=>{const b=e.target.closest('.ic');if(b)openIcon(b.dataset.o)});
 $('#icons').addEventListener('keydown',e=>{const b=e.target.closest('.ic');if(b&&e.key==='Enter')openIcon(b.dataset.o)});
 $('#desk').addEventListener('pointerdown',e=>{if(e.target.id==='desk')document.querySelectorAll('.ic').forEach(x=>x.classList.remove('sel'))});
@@ -2741,8 +2793,9 @@ function ceoEnding(after){
  d.addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b)return;d.remove();if(b.dataset.e==='ngp'){const ppn=ppFor(pension());meta.pp=(meta.pp||0)+ppn;endCareer('Became CEO');meta.ngp=(meta.ngp||0)+1;checkAch();save=fresh(save.name);persist();closeAll();S=null;showLogin()}else after()});
 }
 function pension(){const avg=save.hist.length?save.hist.reduce((a,h)=>a+h.pct,0)/save.hist.length:0;return Math.round(((save.earned||0)*.3+(save.rank+1)*600+save.tDays*25)*(avg/100))}
-const VERSION='1.0';
+const VERSION='1.1';
 const NEWS=[
+ ['1.1','Dec 14, 2026',['<b>Display 2</b> now waits on a simple "Display connected for next shift" screen (with a Disconnect button) until you log on and start a shift.','Drag desktop icons anywhere on either display. Drag one off the edge toward Display 2 to move it there, and back again.','Drag the desk phone anywhere, or off the edge to move it to the other display.','When the phone rings on the other display, the matching edge of your screen flashes red.']],
  ['1.0','Dec 14, 2026',['<b>Cubicle 98 is out!</b> Play it in your browser or install it as an app from zhandermusic.github.io/cubicle98.','Careers Guide button on the login screen: every department, job, pay rate and requirement before you pick a career.','"What\'s New" button (you\'re reading it). Earlier entries below are the beta builds that led up to 1.0.']],
  ['Beta 0.9','Dec 14, 2026',['Retiring now pays <b>Pension Points</b>. Spend them in the Store\'s new <b>★ Pension Fund</b> tab on permanent upgrades: Nest Egg, Seniority Pay, Quick Study, Head Start, Personal Effects and more.','Your wallet and anything bought with cash now last for one career. MBA, Mentor, References, Lucky Stapler and referrals moved to the Pension Fund (owned ones carried over).','Retirement unlocks at $100,000 in lifetime earnings.','Missed calls can be returned from the phone window for half credit.','Extra Large cursor no longer turns into the system cursor near the screen edges.']],
  ['Beta 0.8','Dec 13, 2026',['<b>Cyber Security</b>, a new branch of IT: Threat Console (log triage), Code Audit (find the vulnerable line) and CryptoLab (decoding, hash IDs, password audits), with 3 new certs.','Cyber events: ransomware outbreaks, zero-days, phishing waves, red team tests and leaked credentials. Plus <b>Patch Tuesday</b> on the 2nd Tuesday of each month.','Much bigger pools: 89 first names, 80 last names, 81 forwarding requests, 36 transfer calls, 38 IT tickets, 16 phishing emails and 95 Handbook questions.','Promotions need 50% more XP.']],

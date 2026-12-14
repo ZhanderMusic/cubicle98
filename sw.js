@@ -1,5 +1,5 @@
 // Cubicle 98 service worker: offline app shell + cached fonts.
-const VERSION = 'cubicle98-v19';
+const VERSION = 'cubicle98-v20';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png', './icons/maskable-512.png'];
 
 self.addEventListener('install', e => {
