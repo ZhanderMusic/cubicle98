@@ -854,7 +854,7 @@ const CERTS={
 };
 const FEE={itsm:100,contracts:120,physsec:100,wms:100,cpr:120,phish:60,calls:60,sheets:80,hr:80,sched:80,records:100,safety:120,ap:120,lead:250};
 const lastGood=()=>{const h=save.hist[save.hist.length-1];return!!h&&(h.g==='A'||h.g==='B')};
-const XPREQ=[0,200,450,750,1100,1500,2000];
+const XPREQ=[0,230,520,860,1270,1720,2300];
 function promoReqs(){const nr=role(save.dept,save.rank+1);if(!nr)return null;const q=nr.req||{},need=XPREQ[save.rank+1],out=[[`${need} XP earned in this role (you have ${save.xpIn})`,save.xpIn>=need],[`${q.days||0} days in current role (you have ${save.dIn})`,save.dIn>=(q.days||0)]];(q.certs||[]).forEach(c=>out.push([`${CERTS[c].n} cert`,save.certs.includes(c)]));out.push(['Latest review B or better',lastGood()]);return out}
 function jobReqs(k,r){const R0=DEPTS[k].roles,certs=[...new Set(R0.slice(0,r+1).flatMap(x=>(x.req&&x.req.certs)||[]))],mr=Math.max(r-1,((R0[0].req&&R0[0].req.minRank)||0)-(k==='hq'&&meta.own.mba?1:0)),days=Math.max(2,r*3),out=[[`${days} days worked at Meridian (you have ${save.tDays})`,save.tDays>=days]];
  if(mr>0)out.push([`Currently rank ${mr+1} or higher (you are rank ${save.rank+1})`,save.rank>=mr]);certs.forEach(c=>out.push([`${CERTS[c].n} cert`,save.certs.includes(c)]));out.push(['Latest review B or better',lastGood()]);return out}
@@ -973,7 +973,7 @@ function siteREP(){
 function qPick(){const P=PACK[save.dept];if(P&&Math.random()<.7){const[s,b,...o]=R(P.qa);return[s,b,o]}return R(siteREP())}
 function morning(){
  const s=sup(),R0=role(),last=save.hist[save.hist.length-1],base={fn:s.n,fm:s.m,want:{t:'arch'},why:'Your supervisor asked you to archive the morning message once read.'};
- if(save.dIn===0)return{...base,subj:`Welcome aboard: ${R0.t}`,body:`Hi ${save.name},\n\nWelcome to ${D().n}. As ${R0.t}, your work is:\n\n${types().map(t=>`• ${TYPES[t].n} in ${TYPES[t].app} (Handbook ${TYPES[t].hb})`).join('\n')}\n\nEvery email needs exactly one action before it's due: forward requests to the team that owns them, reply when the Handbook has the answer, archive company announcements, delete outside advertising, and report phishing.\n\nArchive this message to get started.\n\n${s.n}\n${s.t}`};
+ if(save.dIn===0)return{...base,subj:`Welcome aboard: ${R0.t}`,body:`Hi ${save.name},\n\nWelcome to ${D().n}. As ${R0.t}, your work is:\n\n${types().map(t=>`• ${TYPES[t].n} in ${TYPES[t].app} (Handbook ${TYPES[t].hb})`).join('\n')}${typedNew()?`\n\nNew in this role: you write your own email replies${has('call')?' and phone message reasons':''}. Answer from the Handbook in your own words; your greeting and signature are filled in. Your grades and feedback show up in the Sent folder.`:''}\n\nEvery email needs exactly one action before it's due: forward requests to the team that owns them, reply when the Handbook has the answer, archive company announcements, delete outside advertising, and report phishing.\n\nArchive this message to get started.\n\n${s.n}\n${s.t}`};
  return{...base,subj:`Good morning, ${dayName()}`,body:`Morning ${save.name},\n\n${last?`${(save.day-1)%5?'Yesterday':'Last week you finished with'} ${last.pct}% (grade ${last.g}). `:''}You're on as ${R0.t} today. Heads up: it's a ${DT().n.toLowerCase()}. ${DT().d}\n\nTip: ${R(TIPS)}\n\nArchive this once you've read it.\n\n${s.f}`};
 }
 
@@ -1117,6 +1117,7 @@ function gradeTyped(m,text){
  fb.push('✗ Too vague to answer the question.');return tyFix({res:'wrong',pts:0,fb,model});
 }
 const tyFix=r=>(r.fb=r.fb.map(x=>x.replace(/(\d)d(\d)/g,'$1.$2')),r);
+const typedNew=()=>save.dIn===0&&(meta.set.typed||'rank')==='rank'&&(save.dept==='hq'?save.rank===0:save.rank===2)&&(has('mail')||has('call'));
 const typedOn=()=>{const v=meta.set.typed||'rank';return v==='always'||(v==='rank'&&(save.rank>=2||save.dept==='hq'))};
 
 function gradeReason(want,text){
@@ -2423,7 +2424,7 @@ function startDay(){
  if(has('mail'))spawn(morning(),true);updTray();
  const first=TYPES[T[0]].win;openWin(first==='call'?'mail':first);if(save.day===1)openWin('hb'),focusWin(first==='call'?'mail':first);
  const s=sup(),newT=save.dIn===0&&save.rank>0?role().add:null;
- dlg(`Week ${weekNo()} · ${dayName()}: Shift briefing`,`<p class="promo"><b>${dt0.ic} ${dt0.n}.</b> ${esc(dt0.d)}</p><p><b>${esc(role().t)}</b>, ${D().n}<br>${esc(LO().full)} · ${fdate(gdate())}<br>Supervisor: ${esc(s.n)} · Pay: ${hr$(wage())} · ${DF().n}${NG()?' NG+'+NG():''}</p>${save.moved?`<p class="promo"><b>New office!</b> Welcome to ${esc(LO().n)}. Your coworkers are different here, and so are the site facts in Handbook section 4.</p>`:''}<p><b>Today's work:</b></p><ul>${T.map(t=>`<li>${TYPES[t].n} in ${TYPES[t].app}${t===newT?' <b>(new!)</b>':''} <small>(Handbook ${TYPES[t].hb})</small></li>`).join('')}</ul>${save.day===1?'<p>New here? Read the Employee Handbook, earn certs in <b>Training</b>, and watch the <b>Careers</b> board for openings.</p>':''}<p class="note">${esc(R(TIPS))}</p>`,[{t:'Start shift',fn:()=>{if(save.moved){save.moved=false;persist()}snd('start');if(save.tDays===0&&!save.toured&&meta.set.tutorial){save.toured=1;persist();startTour(true);TUT.go=false}else S.running=true}}]);
+ dlg(`Week ${weekNo()} · ${dayName()}: Shift briefing`,`<p class="promo"><b>${dt0.ic} ${dt0.n}.</b> ${esc(dt0.d)}</p><p><b>${esc(role().t)}</b>, ${D().n}<br>${esc(LO().full)} · ${fdate(gdate())}<br>Supervisor: ${esc(s.n)} · Pay: ${hr$(wage())} · ${DF().n}${NG()?' NG+'+NG():''}</p>${save.moved?`<p class="promo"><b>New office!</b> Welcome to ${esc(LO().n)}. Your coworkers are different here, and so are the site facts in Handbook section 4.</p>`:''}${typedNew()?'<p class="promo"><b>New: you write your own replies.</b> From this role on, email replies'+(has('call')?' and the reason on phone message slips are':' are')+' typed in your own words and graded on the facts. Your greeting and signature are filled in for you. Check the Sent folder for your grades.</p>':''}<p><b>Today's work:</b></p><ul>${T.map(t=>`<li>${TYPES[t].n} in ${TYPES[t].app}${t===newT?' <b>(new!)</b>':''} <small>(Handbook ${TYPES[t].hb})</small></li>`).join('')}</ul>${save.day===1?'<p>New here? Read the Employee Handbook, earn certs in <b>Training</b>, and watch the <b>Careers</b> board for openings.</p>':''}<p class="note">${esc(R(TIPS))}</p>`,[{t:'Start shift',fn:()=>{if(save.moved){save.moved=false;persist()}snd('start');if(save.tDays===0&&!save.toured&&meta.set.tutorial){save.toured=1;persist();startTour(true);TUT.go=false}else S.running=true}}]);
 }
 function endDay(early){
  if(!S||S.over)return;S.over=true;S.running=false;S.comp=null;closeMenu();rsClose();updMail();
