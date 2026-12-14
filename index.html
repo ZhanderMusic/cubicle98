@@ -854,7 +854,7 @@ const CERTS={
 };
 const FEE={itsm:100,contracts:120,physsec:100,wms:100,cpr:120,phish:60,calls:60,sheets:80,hr:80,sched:80,records:100,safety:120,ap:120,lead:250};
 const lastGood=()=>{const h=save.hist[save.hist.length-1];return!!h&&(h.g==='A'||h.g==='B')};
-const XPREQ=[0,265,600,1000,1465,1995,2660];
+const XPREQ=[0,300,675,1125,1650,2250,3000];
 function promoReqs(){const nr=role(save.dept,save.rank+1);if(!nr)return null;const q=nr.req||{},need=XPREQ[save.rank+1],out=[[`${need} XP earned in this role (you have ${save.xpIn})`,save.xpIn>=need],[`${q.days||0} days in current role (you have ${save.dIn})`,save.dIn>=(q.days||0)]];(q.certs||[]).forEach(c=>out.push([`${CERTS[c].n} cert`,save.certs.includes(c)]));out.push(['Latest review B or better',lastGood()]);return out}
 function jobReqs(k,r){const R0=DEPTS[k].roles,certs=[...new Set(R0.slice(0,r+1).flatMap(x=>(x.req&&x.req.certs)||[]))],mr=Math.max(r-1,((R0[0].req&&R0[0].req.minRank)||0)-(k==='hq'&&meta.own.mba?1:0)),days=Math.max(2,r*3),out=[[`${days} days worked at Meridian (you have ${save.tDays})`,save.tDays>=days]];
  if(mr>0)out.push([`Currently rank ${mr+1} or higher (you are rank ${save.rank+1})`,save.rank>=mr]);certs.forEach(c=>out.push([`${CERTS[c].n} cert`,save.certs.includes(c)]));out.push(['Latest review B or better',lastGood()]);return out}
