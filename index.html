@@ -736,7 +736,7 @@ const DIRS={
 let STAFF=[];
 let STAFF0=[{k:'dana',n:'Dana Whitfield',r:'Mailroom Supervisor',p:'her'},{k:'gloria',n:'Gloria Mendez',r:'HR Director',p:'her'},{k:'frank',n:'Frank Osei',r:'Accounting Manager',p:'him'},{k:'richard',n:'Richard Hale',r:'CEO',p:'him'}];
 const KEY='cubicle98.save';
-const fresh=name=>({v7:1,cert2:[],diff:'normal',clean:0,coffeeDay:0,hunt:null,name:name||'',day:1,earned:0,streak:0,forgiven:false,startT:'',loc:'chi',moved:false,xp:0,xpIn:0,dept:'mail',rank:0,strikes:0,hist:[],dIn:0,tDays:0,certs:[],tried:{},board:null,pending:null,started:false});
+const fresh=name=>({v7:1,cert2:[],strikeAt:[],diff:'normal',clean:0,coffeeDay:0,hunt:null,name:name||'',day:1,earned:0,streak:0,forgiven:false,startT:'',loc:'chi',moved:false,xp:0,xpIn:0,dept:'mail',rank:0,strikes:0,hist:[],dIn:0,tDays:0,certs:[],tried:{},board:null,pending:null,started:false});
 let save=fresh();
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s.day==='number'){const old=!s.dept;save=Object.assign(fresh(),s);if(old){save.dept='mail';save.rank=Math.min(save.rank||0,2);save.started=true;save.tDays=save.day-1}}}catch(e){}
 if(!DEPTS[save.dept]||!role())save.dept='mail',save.rank=0;
@@ -1449,13 +1449,13 @@ function makeCall(item){
   det:["Sure, I'll leave a message.",`Please tell ${s.n.split(' ')[0]} it's ${p.n} from ${co}.`,`My number is ${ph}.`,`It's about ${re}. Thanks.`],
   opts:["Sure, let me put you right through.","They're not in. Try calling back later.","I don't know who that is, sorry."],want:{t:'msg',slip:{for:s.k,name:p.n,phone:ph,re}},why:'Callers asking for a specific person get a message slip. Use Take a message.'});
 }
-function dialHTML(){if(!S||D2||!has('call'))return'';const L=(S.cbs||[]).filter(x=>!x.done),busy=S.call&&S.call.phase!=='ended';
+function dialHTML(){if(!S||!has('call'))return'';const L=D2?(S.cbsL||[]):(S.cbs||[]).filter(x=>!x.done),busy=S.call&&S.call.phase!=='ended';
  return`<div class="mcalls">${L.length?`<b>Call-backs to make</b>${L.map(x=>`<div class="mcr"><span>${esc(x.name)} <small>${esc(x.num)} · by ${fmt(x.due)}</small></span><button class="btn" data-dial="${esc(x.num)}" ${busy||S.over?'disabled':''}>Call</button></div>`).join('')}`:''}<div class="mcr"><input id="dialn" placeholder="Dial a number or EXT" autocomplete="off" style="flex:1;height:26px;padding:2px 6px"><button class="btn" data-dialgo ${busy||S.over?'disabled':''}>Dial</button></div></div>`}
-function missedList(){if(!S||D2)return'';const L=S.calls.map((c,i)=>[c,i]).filter(([c])=>c.res&&c.res.missed&&!c.cb&&c!==S.call||c===S.call&&c.phase==='ended'&&c.res&&c.res.missed&&!c.cb);if(!L.length)return'';const busy=S.call&&S.call.phase!=='ended';
+function missedList(){if(!S)return'';if(D2){const M=S.missedL||[],busy=S.call&&S.call.phase!=='ended';return M.length?`<div class="mcalls"><b>Missed calls</b> <small>Call back for half credit.</small>${M.map(x=>`<div class="mcr"><span>${esc(x.cn)} <small>${esc(x.cid)}</small></span><button class="btn" data-cb="${x.i}" ${busy||S.over?'disabled':''}>Call back</button></div>`).join('')}</div>`:''}const L=S.calls.map((c,i)=>[c,i]).filter(([c])=>c.res&&c.res.missed&&!c.cb&&c!==S.call||c===S.call&&c.phase==='ended'&&c.res&&c.res.missed&&!c.cb);if(!L.length)return'';const busy=S.call&&S.call.phase!=='ended';
  return`<div class="mcalls"><b>Missed calls</b> <small>Call back for half credit.</small>${L.map(([c,i])=>`<div class="mcr"><span>${esc(c.cn)} <small>${esc(c.cid)}</small></span><button class="btn" data-cb="${i}" ${busy||S.over?'disabled':''}>Call back</button></div>`).join('')}</div>`}
-function callBack(i){if(D2||!S||S.over)return;const c=S.calls[i];if(!c||!c.res||!c.res.missed||c.cb||(S.call&&S.call.phase!=='ended'))return;
+function callBack(i){if(D2){lsend({t:'call',a:'cbk',i});return}if(!S||S.over)return;const c=S.calls[i];if(!c||!c.res||!c.res.missed||c.cb||(S.call&&S.call.phase!=='ended'))return;
  c.cb=true;c.res=null;c.greetBad=false;c.typing=false;c.log=[{w:'s',t:`Calling ${c.cn} back at ${c.cid}…`}];S.call=c;c.phase='wait';c.max=c.wait=60;
- you(c,`Hi, this is ${save.name} from Meridian Holdings. Sorry I missed your call. How can I help?`);openWin('call');updPhone();
+ you(c,`Hi, this is ${save.name} from Meridian Holdings. Sorry I missed your call. How can I help?`);showPhoneWin();updPhone();
  say(c,c.lines,()=>{c.phase='talk';c.wait=c.max=Math.max(12,25-3*save.rank)-(c.angry?6:0)+PAT()});}
 function startRing(item){
  const c=makeCall(item);S.call=c;S.calls.push(c);snd('ring');updPhone();updCall();
@@ -1550,7 +1550,7 @@ function updCall(){
  const act=['greet','talk','slip'].includes(c.phase),st={greet:'CONNECTED',wait:'ON CALL',talk:'ON CALL',slip:'ON CALL',ended:c.res&&c.res.missed?'MISSED':'ENDED'}[c.phase];
  let ctl='';
  if(c.phase==='greet')ctl=`<div class="copts"><small>How do you answer?</small>${c.gopts.map((g,i)=>`<button class="btn opt" data-o="${i}">${i+1}. ${esc(g.t)}</button>`).join('')}</div>`;
- else if(c.phase==='talk')ctl=`<div class="copts"><small>Say:</small>${c.opts.map((o,i)=>`<button class="btn opt" data-o="${i}">${i+1}. ${esc(o)}</button>`).join('')}</div><div class="ctools"><select id="xto" class="sunk" aria-label="Transfer to"><option value="">Transfer to…</option>${Object.entries(DIRS).sort((a,b)=>meta.own.speed?(meta.xfer[b[0]]||0)-(meta.xfer[a[0]]||0):0).map(([k,v],i)=>`<option value="${k}">${meta.own.speed&&i<3&&meta.xfer[k]?'★ ':''}${v.ext}: ${esc(v.name)}</option>`).join('')}<optgroup label="People (status from Groups)">${STAFF.map(x=>`<option value="p:${x.k}">${esc(x.n)} · ${S.pres?S.pres[x.k]||'Offline':'Offline'}</option>`).join('')}</optgroup></select><button class="btn" data-c="xfer">Transfer</button><button class="btn" data-c="msg">Take a message</button><button class="btn" data-c="hang">Hang up</button></div>`;
+ else if(c.phase==='talk')ctl=`<div class="copts"><small>Say:</small>${c.opts.map((o,i)=>`<button class="btn opt" data-o="${i}">${i+1}. ${esc(o)}</button>`).join('')}</div><div class="ctools"><select id="xto" class="sunk" aria-label="Transfer to"><option value="">Transfer to…</option>${Object.entries(DIRS).sort((a,b)=>meta.own.speed?(meta.xfer[b[0]]||0)-(meta.xfer[a[0]]||0):0).map(([k,v],i)=>`<option value="${k}">${meta.own.speed&&i<3&&meta.xfer[k]?'★ ':''}${v.ext}: ${esc(v.name)}</option>`).join('')}<optgroup label="People (check Groups first)">${STAFF.map(x=>`<option value="p:${x.k}">${esc(x.n)}</option>`).join('')}</optgroup></select><button class="btn" data-c="xfer">Transfer</button><button class="btn" data-c="msg">Take a message</button><button class="btn" data-c="hang">Hang up</button></div>`;
  else if(c.phase==='slip')ctl=`<form class="slip"><h4>While You Were Out</h4><label>For <select id="sFor"><option value="">Choose…</option>${STAFF.map(s=>`<option value="${s.k}">${s.n}</option>`).join('')}</select></label><label>From <input id="sName" placeholder="Caller's full name" autocomplete="off"></label><label>Phone <input id="sPh" placeholder="555-0100" autocomplete="off"></label>${typedOn()?'<label style="align-items:start">Reason <textarea id="sRe" rows="2" placeholder="Why are they calling? Write it in your own words." autocomplete="off"></textarea></label>':`<label>About <select id="sRe"><option value="">Choose…</option>${REASONS.map(r=>`<option value="${esc(r)}">${esc(r[0].toUpperCase()+r.slice(1))}</option>`).join('')}</select></label>`}<button class="btn">Save message</button></form>`;
  else if(c.phase==='ended'){const r=c.res||{};ctl=`<div class="cres ${r.ok?'ok':'bad'}"><span>${r.missed?'Missed call.':r.ok?(r.why?'Handled, with a note.':'Call handled well.'):'Call handled incorrectly.'}</span><button class="btn" data-c="close">Close</button></div>`}
  else ctl='<div class="copts"><small>Listening…</small></div>';
@@ -2189,7 +2189,7 @@ function d2state(){
  (S.chats||[]).filter(x=>!x.done&&x.kind==='q').forEach(x=>add('groups',x.id,'Groups',`${x.from}: ${x.subj}`,x.due));(S.cbs||[]).filter(x=>!x.done).forEach(x=>add('call',x.id,'Call-back',`Call ${x.name} at ${x.num}`,x.due));
  it.sort((a,b)=>a.due-b.due);
  const need=XPREQ[save.rank+1];
- return{shift:true,min:S.min,running:S.running,over:S.over,items:it,call:S.call,hasCall:has('call'),xp:{cur:save.xpIn+(S.over?0:dayPts()),need}};
+ return{shift:true,min:S.min,running:S.running,over:S.over,items:it,call:S.call,cbs:(S.cbs||[]).filter(x=>!x.done).map(x=>({name:x.name,num:x.num,due:x.due})),missed:S.calls.map((c,i)=>[c,i]).filter(([c])=>c.res&&c.res.missed&&!c.cb).map(([c,i])=>({i,cn:c.cn,cid:c.cid})),hasCall:has('call'),xp:{cur:save.xpIn+(S.over?0:dayPts()),need}};
 }
 let lastPush=0;function pushState(force){if(LINK.role!=='host'||!LINK.ok||D2)return;const n=Date.now();if(!force&&n-lastPush<250)return;lastPush=n;lsend({t:'state',st:d2state(),save,eq:meta.eq,set:d2set(),v:VERSION})}
 setInterval(()=>{
@@ -2209,7 +2209,7 @@ if(BC)BC.onmessage=e=>{const m=e.data;if(!m||!LINK.code||m.code!==LINK.code)retu
   else if(m.t==='openD2'&&S&&!S.over&&WINS[m.id]){if(R2.has(m.id)){lsend({t:'wfocus',id:m.id})}else{if(m.id==='bin')openIcon('bin');else openWin(m.id);moveOther(m.id)}}
   else if(m.t==='wsize'&&wins[m.id]&&R2.has(m.id)){wins[m.id].el.style.width=m.w+'px';wins[m.id].el.style.height=m.h+'px';lastBody[m.id]=''}
   else if(m.t==='wopenhost'&&WINS[m.id]){openWin(m.id);const w=wins[m.id];if(w){const dk=$('#desk'),sd=meta.set.d2pos;w.el.style.left=(sd==='right'?Math.max(4,dk.clientWidth-w.el.offsetWidth-20):110)+'px'}snd('mail')}
-  else if(m.t==='call'&&S){({answer:()=>answer(),pick:()=>pick(m.i),xfer:()=>transfer(m.to),msg:()=>takeMsg(),hang:()=>hangup(),slip:()=>saveSlip(m.f)})[m.a]();pushState(true)}}
+  else if(m.t==='call'&&S){({answer:()=>answer(),pick:()=>pick(m.i),xfer:()=>transfer(m.to),msg:()=>takeMsg(),hang:()=>hangup(),slip:()=>saveSlip(m.f),dial:()=>dial(m.num),cbk:()=>callBack(m.i)})[m.a]();pushState(true)}}
  else if(LINK.role==='d2'&&m.from==='host'){LINK.last=Date.now();
   if(m.t==='welcome'&&!D2)enterD2(m.set);
   else if(m.t==='state'&&D2)d2apply(m);
@@ -2249,13 +2249,13 @@ function d2apply(m){
  if(JSON.stringify(m.eq)!==JSON.stringify(meta.eq)){meta.eq=m.eq;applyTheme()}
  const iconsChanged=JSON.stringify((m.set||{}).icons)!==JSON.stringify((d2cfg||{}).icons),cfgChanged=JSON.stringify({...m.set,icons:0})!==JSON.stringify({...d2cfg,icons:0});d2cfg=m.set;if(cfgChanged)d2layout();if(iconsChanged||cfgChanged)d2icons_render();
  d2waitUI(!m.st.shift);
- const st=m.st,old=S;S={...S,min:st.min||0,running:!!st.running,over:st.shift?!!st.over:true,call:st.shift?st.call:null,items:st.shift?st.items:[],shift:st.shift,xp:st.xp,hasCall:st.hasCall};
+ const st=m.st,old=S;S={...S,min:st.min||0,running:!!st.running,over:st.shift?!!st.over:true,call:st.shift?st.call:null,items:st.shift?st.items:[],cbsL:st.cbs||[],missedL:st.missed||[],shift:st.shift,xp:st.xp,hasCall:st.hasCall};
  $('#clock').textContent=st.shift?fmt(S.min):'--:--';
  const xb=$('#xpb');if(st.shift&&st.xp){$('i',xb).style.width=(st.xp.need?Math.min(100,st.xp.cur/st.xp.need*100):100)+'%';$('small',xb).textContent=st.xp.need?`${st.xp.cur} / ${st.xp.need}`:'Top rank'}
  if(wins.board)updBoard();
  d2phoneUI();
  const c=S.call,sig=c?[c.id,c.phase,c.log.length,c.typing].join('|'):'';
- if(c&&c.phase==='greet'&&d2cfg.phone&&!wins.call)openWin('call');
+ if(c&&['greet','wait','talk','slip'].includes(c.phase)&&d2cfg.phone&&!wins.call)openWin('call');
  if(sig!==d2sig){const wasSlip=d2sig.split('|')[1]==='slip'&&c&&c.phase==='slip'&&d2sig.split('|')[0]==String(c.id);d2sig=sig;if(!wasSlip)updCall()}
  else updPat();
 }
@@ -2331,7 +2331,7 @@ function renderHb(b){
  <h3>8. Scheduling (Day Planner)</h3><ul><li>Book every request: select it, then click its start time in a room column. Click again elsewhere to move it.</li><li>Use the <b>smallest room that fits</b> the group: Room A seats 6, Room B 12, Boardroom 20. Bookings you make are pre-approved.</li><li>No overlaps with existing room bookings, or with anyone's commitments in the gray people columns.</li><li>Stay inside the requested time. Meetings must end by 5:00 PM.</li><li>One problem gives half credit; more gives none.</li></ul>
  <h3>9. Approvals</h3><p>Approve a form only if it passes every rule. Otherwise reject it with the reason.</p><ul><li><b>Expense reports:</b> any line over $25 needs a receipt (mileage doesn't). Meals max $40 per line. Mileage is paid at $0.65 per mile. The total must equal the sum of the lines. Needs employee and manager signatures.</li><li><b>Time off:</b> the first day off must be at least 14 days after today's date. Days requested can't exceed the current balance. Needs the employee's signature.</li><li><b>Purchase requests:</b> anything over $1,000 needs the supervisor's signature. Approved vendors only: Acme Print Co., Northwind Supply, Keystone Office Furniture. Needs the requester's signature.</li></ul>
  <h3>10. Safety (Safety Desk)</h3><p><b>Incident reports:</b> classify each incident, then choose the corrective action that removes the cause.</p><ul><li><b>Near miss:</b> nobody was hurt, but someone could have been.</li><li><b>First aid only:</b> cleaning, bandages, ice, cool water or over-the-counter medicine, and back to work the same day.</li><li><b>Recordable injury:</b> medical treatment beyond first aid (stitches, prescription medicine), light or restricted duty, or days away from work.</li><li><b>Emergency:</b> unresponsive, not breathing normally, chest pain or severe bleeding. Call 911 first, then everything else.</li></ul><p><b>Inspections:</b> tick every hazard.</p><ul><li>Fire extinguishers are serviced at least every 12 months.</li><li>Fire doors stay closed. Exit routes stay clear. Exit signs stay lit.</li><li>Keep 18 inches clear below sprinkler heads.</li><li>Never plug a power strip into another power strip. No cords across walkways.</li><li>First aid kits stay stocked. Eyewash stations stay unblocked. Wet floors get a warning sign.</li></ul>
- <h3>11. Reviews and promotions</h3><p>Your supervisor grades every shift. A grade of D or F, or two security incidents in one day, earns a written warning. Three warnings and your employment ends.</p>
+ <h3>11. Reviews and promotions</h3><p>Your supervisor grades every shift. A grade of D or F, or two security incidents in one day, earns a written warning. Three warnings and your employment ends. Each warning is removed from your record one week (5 workdays) after you got it, and you'll be told when it happens.</p>
  <h3>Careers and training</h3><ul><li>Every task you do right earns XP (shown in the taskbar). Each department has its own ladder. Your supervisor offers a promotion at the end of a shift once you meet the next role's requirements: enough XP in your current role, days in role, a B or better review, and any certs (see My Record).</li><li>To change departments, apply for an opening on the <b>Careers</b> board. Openings change every day and can be at any office. Some require relocating, which changes your coworkers and site facts. If you're accepted, you start there the next day.</li><li>The <b>Training</b> app has courses with a 5-question quiz. Each attempt costs a course fee ($60–$250) from your wallet. Score 4 or more to earn the cert. A failed course can be retaken the next day.</li><li>Working in a department, reaching certain ranks, or lifetime totals unlock more starting departments for future careers.</li></ul>
  <h3>12. Department guides</h3><p>Questions about your department's work are answered from its guide.</p>${Object.entries(PACK).map(([k,p])=>`<p><b>${DEPTS[k].n}</b></p><ul>${p.facts.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`).join('')}
  <h3>14. ServiceDesk (IT tickets)</h3><ul><li><b>P1 Critical:</b> a whole office, or a business-critical system, is down for everyone.</li><li><b>P2 High:</b> a team is blocked, or any security incident (phishing click, stolen device, strange login).</li><li><b>P3 Normal:</b> one person is blocked from working.</li><li><b>P4 Low:</b> requests, questions and minor issues that don't stop work.</li><li>Route to <b>Network Team</b> (Wi-Fi, internet, VPN), <b>Security Team</b> (phishing, malware, lost devices, suspicious logins), <b>Desktop Support</b> (laptops, printers, monitors, accessories), <b>Applications Team</b> (email and business software, installs, crashes) or <b>Service Desk</b> (lockouts and how-to questions).</li></ul>
@@ -2791,14 +2791,16 @@ function chatGrade(c,a){
  if(!ok)snd('err');else snd('start');S.gDraft='';updGroups();updTray();
 }
 /* outgoing calls */
+function showPhoneWin(){if(phoneD2()){pushState(true);return}if(wins.call){wins.call.el.hidden=false;focusWin('call');updCall()}else openWin('call')}
 function dial(num){
- if(D2||!S||!S.running||S.over)return;const dg=x=>String(x).replace(/\D/g,'');
+ if(D2){lsend({t:'call',a:'dial',num});return}
+ if(!S||!S.running||S.over)return;const dg=x=>String(x).replace(/\D/g,'');
  if(S.call&&S.call.phase!=='ended'){toast('Line 1 is busy','Finish your current call first.',true);return}
  const cb=S.cbs.find(x=>!x.done&&dg(x.num)===dg(num));
  if(!dg(num))return;
  if(!cb){toast('No answer',`Nobody picked up at ${num}. Check the number.`,true);return}
  const c={id:++S.cseq,at:S.min,phase:'wait',log:[{w:'s',t:`Dialing ${cb.num}…`},{w:'s',t:`Connected to ${cb.name}`}],wait:60,max:60,typing:false,greetBad:false,res:null,kind:'q',cn:cb.name,cid:cb.num,topic:'Call-back: '+cb.subj,lines:[`Hello, this is ${cb.f}${cb.co?' at '+cb.co:''}.`,`Oh, thanks for calling back! ${cb.body}`],opts:cb.opts,want:cb.want,why:`The Handbook answer was: "${cb.raw0}"`,cbTask:cb.id,out:true};
- S.call=c;you(c,`Hi, this is ${save.name} from Meridian Holdings, returning your call.`);openWin('call');updPhone();
+ S.call=c;you(c,`Hi, this is ${save.name} from Meridian Holdings, returning your call.`);showPhoneWin();updPhone();
  say(c,c.lines,()=>{c.phase='talk';c.wait=c.max=Math.max(12,25-3*save.rank)+PAT()});
 }
 function cbFinished(c){const cb=S.cbs.find(x=>x.id===c.cbTask);if(!cb||cb.done)return;const late=S.min>cb.due;let pts=c.res.pts;if(late&&pts>0)pts=Math.floor(pts/2);cb.done={ok:c.res.ok,pts,late,why:c.res.why};
@@ -2831,9 +2833,13 @@ function updGroups(){
  const th=main.querySelector('.gthread');if(th)th.scrollTop=th.scrollHeight;
 }
 
+let S0exp=0;
 function startDay(){
  show('os');closeAll();$('#toasts').innerHTML='';
  if(!save.started){save.started=true;bump();persist()}
+ {if(!Array.isArray(save.strikeAt))save.strikeAt=[];while(save.strikeAt.length<save.strikes)save.strikeAt.unshift(save.day);save.strikeAt=save.strikeAt.slice(-save.strikes||0);if(!save.strikes)save.strikeAt=[];
+  let gone=0;while(save.strikeAt.length&&save.day-save.strikeAt[0]>=5){save.strikeAt.shift();save.strikes=Math.max(0,save.strikes-1);gone++}
+  S0exp=gone;if(gone)persist()}
  todayP();let dt0=DT();if(dt0===DTYPE.patch&&!['vuln','ticket','siem'].some(t=>has(t)))dt0=DTYPE.reg;
  const T=types(),f=t=>has(t)?(prim(t)?1:0):-1,spread=(n,lo,hi)=>Array.from({length:n=Math.max(1,Math.round(n*dt0.other))},(_,k)=>Math.round(lo+(hi-lo)*(k+Math.random()*.6)/n)).sort((a,b)=>a-b);
  const rk=save.rank;
@@ -2850,7 +2856,8 @@ function startDay(){
  if(has('mail'))spawn(morning(),true);updTray();
  const first=TYPES[T[0]].win;openWin(first==='call'?'mail':first);if(save.day===1)openWin('hb'),focusWin(first==='call'?'mail':first);
  const s=sup(),newT=save.dIn===0&&save.rank>0?role().add:null;
- dlg(`Week ${weekNo()} · ${dayName()}: Shift briefing`,`<p class="promo"><b>${dt0.ic} ${dt0.n}.</b> ${esc(dt0.d)}</p><p><b>${esc(role().t)}</b>, ${D().n}<br>${esc(LO().full)} · ${fdate(gdate())}<br>Supervisor: ${esc(s.n)} · Pay: ${hr$(wage())} · ${DF().n}${NG()?' NG+'+NG():''}</p>${save.moved?`<p class="promo"><b>New office!</b> Welcome to ${esc(LO().n)}. Your coworkers are different here, and so are the site facts in Handbook section 4.</p>`:''}${typedNew()?'<p class="promo"><b>New: you write your own replies.</b> From this role on, email replies'+(has('call')?' and the reason on phone message slips are':' are')+' typed in your own words and graded on the facts. Your greeting and signature are filled in for you. Check the Sent folder for your grades.</p>':''}<p><b>Today's work:</b></p><ul>${T.map(t=>`<li>${TYPES[t].n} in ${TYPES[t].app}${t===newT?' <b>(new!)</b>':''} <small>(Handbook ${TYPES[t].hb})</small></li>`).join('')}</ul>${save.day===1?'<p>New here? Read the Employee Handbook, earn certs in <b>Training</b>, and watch the <b>Careers</b> board for openings.</p>':''}<p class="note">${esc(R(TIPS))}</p>`,[{t:'Start shift',fn:()=>{if(save.moved){save.moved=false;persist()}snd('start');if(save.tDays===0&&!save.toured&&meta.set.tutorial){save.toured=1;persist();startTour(true);TUT.go=false}else S.running=true}}]);
+ if(S0exp)setTimeout(()=>toast('Written warning removed',`${S0exp>1?S0exp+' warnings have':'A written warning has'} been cleared from your record after a week. You now have ${save.strikes} of 3.`),400);
+ dlg(`Week ${weekNo()} · ${dayName()}: Shift briefing`,`${S0exp?`<p class="promo" style="background:#e6f4ea;border-color:#7cb88a"><b>✓ Good news:</b> ${S0exp>1?S0exp+' written warnings were':'a written warning was'} removed from your record after a week. Warnings now: <b>${save.strikes} of 3</b>.</p>`:''}<p class="promo"><b>${dt0.ic} ${dt0.n}.</b> ${esc(dt0.d)}</p><p><b>${esc(role().t)}</b>, ${D().n}<br>${esc(LO().full)} · ${fdate(gdate())}<br>Supervisor: ${esc(s.n)} · Pay: ${hr$(wage())} · ${DF().n}${NG()?' NG+'+NG():''}</p>${save.moved?`<p class="promo"><b>New office!</b> Welcome to ${esc(LO().n)}. Your coworkers are different here, and so are the site facts in Handbook section 4.</p>`:''}${typedNew()?'<p class="promo"><b>New: you write your own replies.</b> From this role on, email replies'+(has('call')?' and the reason on phone message slips are':' are')+' typed in your own words and graded on the facts. Your greeting and signature are filled in for you. Check the Sent folder for your grades.</p>':''}<p><b>Today's work:</b></p><ul>${T.map(t=>`<li>${TYPES[t].n} in ${TYPES[t].app}${t===newT?' <b>(new!)</b>':''} <small>(Handbook ${TYPES[t].hb})</small></li>`).join('')}</ul>${save.day===1?'<p>New here? Read the Employee Handbook, earn certs in <b>Training</b>, and watch the <b>Careers</b> board for openings.</p>':''}<p class="note">${esc(R(TIPS))}</p>`,[{t:'Start shift',fn:()=>{if(save.moved){save.moved=false;persist()}snd('start');if(save.tDays===0&&!save.toured&&meta.set.tutorial){save.toured=1;persist();startTour(true);TUT.go=false}else S.running=true}}]);
 }
 function endDay(early){
  if(!S||S.over)return;S.over=true;S.running=false;S.comp=null;closeMenu();rsClose();updMail();
@@ -2878,8 +2885,8 @@ function endDay(early){
  const vipB=((S.events||[]).some(e=>e.k==='vip')&&(pct>=75)?100:0)+(S.rtCaught?50:0);gain+=vipB;
  save.xp+=gain;save.xpIn+=gain;
  let coached=false;if((meta.inv.coach||0)>0&&g!=='A'){g={B:'A',C:'B',D:'C',F:'D'}[g];meta.inv.coach--;coached=true}
- let strike=g==='D'||g==='F'||sec>=2,forgiven=false,unionNote=false;if(strike&&PM('stapler')&&!save.forgiven){strike=false;forgiven=true;save.forgiven=true}if(strike)save.strikes++;
- if(meta.own.union){if(strike)save.clean=0;else if(++save.clean>=10){save.clean=0;if(save.strikes>0){save.strikes--;unionNote=true}}}
+ let strike=g==='D'||g==='F'||sec>=2,forgiven=false,unionNote=false;if(strike&&PM('stapler')&&!save.forgiven){strike=false;forgiven=true;save.forgiven=true}if(strike){save.strikes++;(save.strikeAt=save.strikeAt||[]).push(save.day)}
+ if(meta.own.union){if(strike)save.clean=0;else if(++save.clean>=10){save.clean=0;if(save.strikes>0){save.strikes--;(save.strikeAt||[]).shift();unionNote=true}}}
  if(meta.own.plant)meta.plant=Math.max(0,Math.min(12,(meta.plant??3)+({A:2,B:1,C:0,D:-1,F:-2}[g])));
  const hrs=early?Math.max(0,S.min)/60:8,bonus=g==='A'?1.25:g==='B'?1.1:1,dayB=S.dt?S.dt.bonus:0,pay=Math.round((wage()*hrs*bonus*(1+dayB)+(meta.own.hustle?40:0))*100)/100;
  meta.cash+=pay;meta.earned+=pay;save.earned=(save.earned||0)+pay;meta.shifts++;if(g==='A')meta.aCount++;if(g==='A'&&save.diff==='hard')meta.hardA=(meta.hardA||0)+1;save.streak=(g==='A'||g==='B')?(save.streak||0)+1:0;meta.streakMax=Math.max(meta.streakMax,save.streak);meta.daysMax=Math.max(meta.daysMax,save.tDays+1);
@@ -2929,8 +2936,9 @@ function ceoEnding(after){
  d.addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b)return;d.remove();if(b.dataset.e==='ngp'){const ppn=ppFor(pension());meta.pp=(meta.pp||0)+ppn;endCareer('Became CEO');meta.ngp=(meta.ngp||0)+1;checkAch();save=fresh(save.name);persist();closeAll();S=null;showLogin()}else after()});
 }
 function pension(){const avg=save.hist.length?save.hist.reduce((a,h)=>a+h.pct,0)/save.hist.length:0;return Math.round(((save.earned||0)*.3+(save.rank+1)*600+save.tDays*25)*(avg/100))}
-const VERSION='1.3.1';
+const VERSION='1.3.2';
 const NEWS=[
+ ['1.3.2','Dec 14, 2026',['Written warnings now expire: each one is removed from your record 1 week (5 workdays) after you got it, and you\'re notified when it happens.','The phone\'s transfer list no longer shows people\'s status. Check Groups to see who\'s Available.','Calling someone back now uses the phone window you already have open (including on Display 2) instead of opening another one.','The phone window always has the same Dial box and call-back list, on Display 1 and Display 2.']],
  ['1.3.1','Dec 14, 2026',['Display 2 now warns you when it\'s running an older version than Display 1, with a one-click Reload that reconnects automatically. (An out-of-date Display 2 window was why icons there weren\'t snapping to the grid.)']],
  ['1.3','Dec 14, 2026',['New app: <b>Groups</b>, Meridian\'s employee chat. Coworkers ask questions about your department\'s rules, and everyone shows a live status (Available, Busy, In a meeting, Away, Offline). Strictly employees: no spam ever comes through Groups.','If a caller asks for someone who is <b>Available</b> in Groups, transfer the call straight to them instead of taking a message.','<b>Call-backs</b>: your supervisor may ask you, by email or in Groups, to call someone back. Dial from the phone window or click Call, then answer their question.','Display 2 desktop icons snap to the grid too.']],
  ['1.2','Dec 14, 2026',['Search bar in the <b>Employee Handbook</b>: highlights every match, with Enter / ▲▼ to jump between them.','Search bar in the <b>Company Directory</b>: filters teams and staff as you type (names, extensions, addresses, what each team handles).']],
