@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a246a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -481,11 +481,65 @@ body.linked .tbtn[data-w=mv]{display:grid}
 .ending .stats b{display:block;font-size:22px;color:#ffd54f}
 </style>
 
+<style>
+/* ===== handheld mode ===== */
+body.hh{font-size:15px}
+body.hh input,body.hh select,body.hh textarea{font-size:16px}
+body.hh #desk{top:env(safe-area-inset-top);bottom:calc(54px + env(safe-area-inset-bottom))}
+body.hh #task{height:calc(54px + env(safe-area-inset-bottom));padding:4px 4px calc(4px + env(safe-area-inset-bottom));gap:4px}
+body.hh #startBtn{min-height:44px;padding:2px 10px}
+body.hh #tasks{overflow-x:auto;scrollbar-width:none}
+body.hh .tb2{flex:0 0 auto;max-width:150px;min-height:44px}
+body.hh #tray{height:44px;padding:0 6px;gap:6px}
+body.hh #xpb small,body.hh #nplate,body.hh #trayLink,body.hh #edge,body.hh #decor,body.hh #shelf,body.hh #dphone{display:none!important}
+body.hh #xpb{height:44px;padding:0 6px}body.hh .xbar{width:54px}
+body.hh #trayPhone,body.hh #trayMail{min-width:40px;min-height:40px;justify-content:center}
+body.hh #trayPhone.ring{background:#ffb020;border:2px solid #000;animation:blink 1s steps(2) infinite}
+body.hh #coffee{min-height:44px}
+body.hh #start{left:0;right:0;width:auto;bottom:calc(54px + env(safe-area-inset-bottom));max-height:72vh}
+body.hh .sitems{overflow:auto}
+body.hh .si{min-height:50px;font-size:16px}
+body.hh .icons{right:8px;bottom:8px;grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));align-content:start;overflow:auto;gap:10px 4px}
+body.hh .ic{width:auto;min-height:84px}
+body.hh .win{left:0!important;top:0!important;width:100%!important;height:100%!important;padding:2px}
+body.hh .win .rz,body.hh .tbtn[data-w=max],body.hh .tbtn[data-w=mv]{display:none!important}
+body.hh .tbar{height:38px}
+body.hh .tbtn{width:36px;height:30px;font-size:15px}
+body.hh #toasts{top:calc(6px + env(safe-area-inset-top));bottom:auto;left:6px;right:6px;width:auto}
+body.hh .btn{min-height:40px}
+body.hh .mail{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+body.hh .mfold{display:flex;overflow-x:auto}body.hh .fold{width:auto;flex:none;min-height:40px}
+body.hh .mright{grid-template-rows:minmax(0,1fr)}
+body.hh .mail.reading .mlist,body.hh .mail:not(.reading) .mprev{display:none}
+body.hh .ml td{padding:10px 6px}
+body.hh .mlist .ml col:nth-child(4),body.hh .mlist .ml th:nth-child(4),body.hh .mlist .ml td:nth-child(4){display:none}
+body.hh .mtools .btn{flex:1 1 auto}
+body.hh .sw{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+body.hh .swlist{display:flex;overflow-x:auto;max-height:none}body.hh .asg{width:auto;flex:none;max-width:230px;min-height:48px}
+body.hh .swwork{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(90px,auto) minmax(0,1fr)}body.hh .swwork .paper{max-height:34vh}
+body.hh .gt td{height:38px}body.hh .gt input{height:37px;font-size:16px}
+body.hh .fcb{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(110px,34%) minmax(0,1fr)}
+body.hh .fti{min-height:40px}
+body.hh .dbar .rs,body.hh .ftool .rs{flex:1 1 100%;max-width:none}
+body.hh .rsb{height:40px}body.hh .rso{padding:10px 12px;font-size:16px}
+body.hh .ro{min-height:44px}
+body.hh #lbar{flex-wrap:nowrap;overflow-x:auto;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+body.hh #lbar .btn{flex:none;min-height:44px}
+body.hh #login{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+body.hh .dpk{max-height:none}
+body.hh .chk{min-height:48px}
+body.hh .swtool>span{display:none}
+body.hh .dp-rq{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}body.hh .rq{flex:0 0 250px}
+body.hh .swmain .instr{font-size:14px;padding:4px 8px}
+body.hh .ftool>span:first-child{display:none}
+</style>
+
 <script>
 {
 const DOM='meridianholdings.com';
 const TOP=(()=>{try{return window.self===window.top}catch(e){return false}})();
-let D2=false,BC=null;const LINK={role:null,code:null,ok:false,last:0};
+let D2=false,BC=null;
+const HH=()=>{const m=(typeof meta!=='undefined'&&meta.set&&meta.set.hh)||'auto';return m==='on'||(m==='auto'&&(innerWidth<760||(matchMedia('(pointer:coarse)').matches&&innerWidth<1100)))};const LINK={role:null,code:null,ok:false,last:0};
 const $=(s,r=document)=>r.querySelector(s);
 const R=a=>a[Math.floor(Math.random()*a.length)];
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -910,6 +964,7 @@ function renderMail(b){
 }
 function selMail(id){S.sel=id;const m=cur();if(m)m.read=true;S.comp=null;updMail();updTray()}
 function doAct(x){
+ if(x==='back'){S.sel=null;S.comp=null;updMail();return}
  const m=cur();if(!m||!S.running)return;
  if(x==='reply'||x==='fwd'){S.comp=x;updPrev();const f=mp('.comp input,.comp select');if(f)f.focus();return}
  if(x==='cancel'){S.comp=null;updPrev();return}
@@ -934,12 +989,13 @@ function updList(){
 }
 function updPrev(){
  const el=mp('.mprev');if(!el)return;const m=cur();
+ {const mm=mp('.mail');if(mm)mm.classList.toggle('reading',!!(m&&m.folder===S.folder))}
  if(!m||m.folder!==S.folder){el.innerHTML=`<p class="empty">${S.folder==='inbox'&&!S.mails.some(x=>x.folder==='inbox'&&!x.done)?'Inbox clear. New mail will arrive during your shift.':'Select a message to read it.'}</p>`;return}
  const d=m.done, dis=d||S.over?'disabled':'';
  let comp='';
  if(!d&&S.comp==='reply')comp=`<fieldset class="comp"><legend>Reply to ${esc(m.fn)}</legend>${m.opts.map((o,i)=>`<label class="ro"><input type="radio" name="ro" value="${i}"><span>${i+1}. ${esc(o)}</span></label>`).join('')}<div class="cb"><button class="btn" data-act="send">Send</button><button class="btn" data-act="cancel">Cancel</button></div></fieldset>`;
  if(!d&&S.comp==='fwd')comp=`<fieldset class="comp"><legend>Forward to</legend><select id="fwto" class="sunk"><option value="">Choose a recipient…</option>${Object.entries(DIRS).map(([k,v])=>`<option value="${k}">${esc(v.name)} &lt;${esc(v.mail)}&gt;</option>`).join('')}</select><div class="cb"><button class="btn" data-act="send">Send</button><button class="btn" data-act="cancel">Cancel</button></div></fieldset>`;
- el.innerHTML=`<div class="mtools"><button class="btn" data-act="reply" ${dis}><u>R</u>eply</button><button class="btn" data-act="fwd" ${dis}><u>F</u>orward</button><button class="btn" data-act="arch" ${dis}><u>A</u>rchive</button><button class="btn" data-act="del" ${dis}><u>D</u>elete</button><button class="btn" data-act="phish" ${dis}>Report <u>P</u>hishing</button></div>
+ el.innerHTML=`<div class="mtools">${HH()?'<button class="btn" data-act="back">← List</button>':''}<button class="btn" data-act="reply" ${dis}><u>R</u>eply</button><button class="btn" data-act="fwd" ${dis}><u>F</u>orward</button><button class="btn" data-act="arch" ${dis}><u>A</u>rchive</button><button class="btn" data-act="del" ${dis}><u>D</u>elete</button><button class="btn" data-act="phish" ${dis}>Report <u>P</u>hishing</button></div>
  ${d?`<div class="done ${d.ok?'ok':'bad'}">${LABEL[d.a.t]}${d.a.t==='fwd'?' to '+esc(DIRS[d.a.to].name):''}${d.late?' · late':''}${d.ok?'':' · incorrect. '+esc(m.why)}</div>`:''}
  ${comp}
  <dl class="mhead"><dt>From:</dt><dd><b>${esc(m.fn)}</b> &lt;${esc(m.fm)}&gt;</dd><dt>To:</dt><dd>${esc(save.name)} &lt;${D().box}@${DOM}&gt;</dd><dt>Received:</dt><dd>${fmt(m.at)} · due by ${fmt(m.due)}</dd><dt>Subject:</dt><dd class="sj">${esc(m.subj)}</dd></dl>
@@ -1059,7 +1115,7 @@ function updPhone(){
  d.classList.toggle('ring',!!ringing);d.classList.toggle('busy',!!busy);
  $('#dlcd').textContent=ringing?`RING ${c.cid}`:busy?'LINE 1 IN USE':S?`MERIDIAN ${fmt(S.min)}`:'MERIDIAN';
  const t=$('#trayPhone');t.innerHTML=ico('phone',18);t.classList.toggle('ring',!!ringing);t.title=ringing?'Incoming call: click to answer':'Desk phone';
- if(S&&has('call'))d.hidden=phoneD2();updEdge(ringing&&phoneD2()?'Phone ringing on Display 2':'');pushState();
+ if(S&&has('call'))d.hidden=phoneD2()||HH();updEdge(ringing&&phoneD2()?'Phone ringing on Display 2':'');pushState();
 }
 function updPat(){const i=wins.call&&wins.call.el.querySelector('#patI'),c=S.call;if(!i||!c)return;const p=Math.max(0,c.wait/c.max*100);i.style.width=p+'%';i.classList.toggle('low',p<35)}
 function renderCall(b){
@@ -1289,8 +1345,8 @@ function moveFile(id,to){
  updFiles();
 }
 function renderFiles(b){
- b.innerHTML=`<div class="fc"><div class="ftool"><span>Move selected file to:</span><select id="fmv" aria-label="Move to folder"><option value="">Choose a folder…</option>${Object.entries(FNAME).map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('')}</select><button class="btn" data-fm>Move</button><span id="fhint" style="color:#555">or drag a file onto a folder.</span></div><div class="fcb"><div class="ftree sunk"></div><div class="fright"><div class="flist sunk"></div><div class="fprev paper"></div></div></div></div>`;
- b.addEventListener('click',e=>{const d=e.target.closest('[data-fd]');if(d){S.fSel=d.dataset.fd;S.fFile=null;updFiles();return}const r=e.target.closest('[data-ff]');if(r){S.fFile=+r.dataset.ff;updFiles();return}
+ b.innerHTML=`<div class="fc"><div class="ftool"><span>Move selected file to:</span><select id="fmv" aria-label="Move to folder"><option value="">Choose a folder…</option>${Object.entries(FNAME).map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('')}</select><button class="btn" data-fm>Move</button><span id="fhint" style="color:#555">${HH()?'or tap a file, then tap its folder.':'or drag a file onto a folder.'}</span></div><div class="fcb"><div class="ftree sunk"></div><div class="fright"><div class="flist sunk"></div><div class="fprev paper"></div></div></div></div>`;
+ b.addEventListener('click',e=>{const d=e.target.closest('[data-fd]');if(d&&HH()&&S.fFile&&d.dataset.fd!=='scan'){moveFile(S.fFile,d.dataset.fd);return}if(d){S.fSel=d.dataset.fd;S.fFile=null;updFiles();return}const r=e.target.closest('[data-ff]');if(r){S.fFile=+r.dataset.ff;updFiles();return}
   if(e.target.closest('[data-fm]')){const v=$('#fmv',b).value;if(!S.fFile){$('#fhint',b).textContent='Select a file first.';return}if(!v){$('#fhint',b).textContent='Choose a folder first.';return}moveFile(S.fFile,v)}});
  b.addEventListener('dragstart',e=>{const r=e.target.closest('[data-ff]');if(r){e.dataTransfer.setData('text/plain',r.dataset.ff);e.dataTransfer.effectAllowed='move'}});
  b.addEventListener('dragover',e=>{const d=e.target.closest('[data-fd]');if(d&&d.dataset.fd!=='scan'){e.preventDefault();b.querySelectorAll('.drop').forEach(x=>x!==d&&x.classList.remove('drop'));d.classList.add('drop')}});
@@ -1346,6 +1402,7 @@ function gradeCal(){
 function renderCal(b){
  b.innerHTML='<div class="sw"><div class="swlist sunk"></div><div class="swmain"></div></div>';
  b.addEventListener('click',e=>{
+  const rt=e.target.closest('[data-rt]');if(rt){S.calRoom=rt.dataset.rt;updCal();return}
   const a=e.target.closest('[data-ct]');if(a){S.calSel=+a.dataset.ct;S.rqSel=0;updCal();return}
   const t=S.cals.find(x=>x.id===S.calSel);if(!t)return;
   if(e.target.closest('[data-csb]')){gradeCal();return}
@@ -1366,14 +1423,15 @@ function updCal(){
  const d=t.done,pp=[...new Set(t.reqs.flatMap(q=>q.ppl))];
  const cards=t.reqs.map(q=>{const pr=d?calProblems(t,q):[];return`<button class="rq ${q.i===S.rqSel&&!d?'on':''} ${q.pl?'set':''}" data-rq="${q.i}"><b>${esc(q.t)}</b><small>${q.size} people · ${q.len} min · ${q.win[2]}</small><small>With: ${q.ppl.map(esc).join(', ')}</small><small>${q.pl?`<b>${ROOMS.find(r=>r.k===q.pl.room).n}, ${tspan(q.pl.s,q.pl.s+q.len)}</b>`:'Not booked yet'}${d?(pr.length?` <span class="no">✗ ${esc(pr.join(', '))}</span>`:' <span class="ok">✓</span>'):''}</small></button>`}).join('');
  const blk=(s,e,cls,inner,extra='')=>`<div class="blk ${cls}" style="top:${s/30*SLOT}px;height:${(e-s)/30*SLOT-2}px" ${extra}>${inner}</div>`;
- let g=`<div class="dpgrid" style="grid-template-columns:78px repeat(3,minmax(130px,1fr)) repeat(${pp.length},100px)"><div class="dph"></div>${ROOMS.map(r=>`<div class="dph">${r.n} (${r.cap})</div>`).join('')}${pp.map(p=>`<div class="dph pp" title="${esc(p)}">${esc(p)}</div>`).join('')}`;
+ const RM=HH()?ROOMS.filter(r=>r.k===(S.calRoom||'A')):ROOMS;
+ let g=`<div class="dpgrid" style="grid-template-columns:70px repeat(${RM.length},minmax(140px,1fr)) repeat(${pp.length},96px)"><div class="dph"></div>${RM.map(r=>`<div class="dph">${r.n} (${r.cap})</div>`).join('')}${pp.map(p=>`<div class="dph pp" title="${esc(p)}">${esc(p)}</div>`).join('')}`;
  g+=`<div class="dcol" style="background:none">${Array.from({length:16},(_,i)=>`<div class="tl">${fmt(i*30)}</div>`).join('')}</div>`;
- ROOMS.forEach(r=>{g+=`<div class="dcol" data-room="${r.k}" style="height:${16*SLOT}px">${t.book.filter(b=>b.room===r.k).map(b=>blk(b.s,b.e,'',`<b>${esc(b.t)}</b>${esc(b.ppl.map(x=>x.split(' ')[0]).join(', '))}`)).join('')}${t.reqs.filter(q=>q.pl&&q.pl.room===r.k).map(q=>blk(q.pl.s,q.pl.s+q.len,`mine ${q.i===S.rqSel?'on':''} ${d&&calProblems(t,q).length?'bad':''}`,`<b>${esc(q.t)}</b>${q.size} people`,`data-rq="${q.i}"`)).join('')}</div>`});
+ RM.forEach(r=>{g+=`<div class="dcol" data-room="${r.k}" style="height:${16*SLOT}px">${t.book.filter(b=>b.room===r.k).map(b=>blk(b.s,b.e,'',`<b>${esc(b.t)}</b>${esc(b.ppl.map(x=>x.split(' ')[0]).join(', '))}`)).join('')}${t.reqs.filter(q=>q.pl&&q.pl.room===r.k).map(q=>blk(q.pl.s,q.pl.s+q.len,`mine ${q.i===S.rqSel?'on':''} ${d&&calProblems(t,q).length?'bad':''}`,`<b>${esc(q.t)}</b>${q.size} people`,`data-rq="${q.i}"`)).join('')}</div>`});
  pp.forEach(p=>{g+=`<div class="dcol pp" style="height:${16*SLOT}px">${t.busy[p].map(b=>blk(b.s,b.e,'p',`<b>${esc(b.t)}</b>`)).join('')}</div>`});
  g+='</div>';
  m.innerHTML=`<div class="swtool"><b>${esc(t.title)}, ${t.day}</b><span>Due ${fmt(t.due)}</span><button class="btn" data-csb ${d||S.over?'disabled':''}>Submit schedule</button></div>
- ${d?`<div class="sres ${d.bad?(d.ok?'ok':'bad'):'ok'}">${d.bad?esc(d.why):'Every meeting booked correctly.'}${d.late?' Submitted late (half credit).':''}</div>`:'<div class="instr">Pick a request, then click its start time in a room column. Use the smallest room that fits, avoid every conflict, and stay inside the requested time. Gray columns show when people are busy.</div>'}
- <div class="dp-rq">${cards}</div><div class="dpg sunk">${g}</div>`;
+ ${d?`<div class="sres ${d.bad?(d.ok?'ok':'bad'):'ok'}">${d.bad?esc(d.why):'Every meeting booked correctly.'}${d.late?' Submitted late (half credit).':''}</div>`:(HH()?'<div class="instr">Tap a request, pick a room tab, then tap a start time. Smallest room that fits, no conflicts, inside the requested time.</div>':'<div class="instr">Pick a request, then click its start time in a room column. Use the smallest room that fits, avoid every conflict, and stay inside the requested time. Gray columns show when people are busy.</div>')}
+ <div class="dp-rq">${cards}</div>${HH()?`<div class="tabs">${ROOMS.map(r=>`<button class="btn ${r.k===(S.calRoom||'A')?'tb2 on':''}" data-rt="${r.k}">${r.n} (${r.cap})</button>`).join('')}</div>`:''}<div class="dpg sunk">${g}</div>`;
 }
 
 /* ---------- approvals ---------- */
@@ -1795,7 +1853,7 @@ function openWin(id,opt={}){
  const W=WINS[id],desk=$('#desk'),dw=desk.clientWidth,dh=desk.clientHeight,ww=Math.min(opt.w||W.w,dw-8),hh=Math.min(opt.h||W.h,dh-8),n=Object.keys(wins).length;
  const el=document.createElement('div');el.className='win'+(opt.remote?' remote':'');el.dataset.wid=id;
  const x=opt.x!=null?opt.x:Math.max(4,Math.min(dw-ww-4,110+n*28)),y=opt.y!=null?opt.y:Math.max(4,Math.min(dh-hh-4,16+n*26));
- el.style.cssText=`width:${ww}px;height:${hh}px;left:${x}px;top:${y}px`;
+ el.style.cssText=`width:${ww}px;height:${hh}px;left:${x}px;top:${y}px`;if(HH()&&!opt.remote)el.classList.add('max');
  el.innerHTML=`<div class="tbar"><span class="ttl">${ico(W.ic,16)}<b>${W.t}</b></span><button class="tbtn" data-w="mv" aria-label="Move to the other display" title="Move to the other display">⇄</button><button class="tbtn" data-w="min" aria-label="Minimize">_</button><button class="tbtn" data-w="max" aria-label="Maximize">□</button><button class="tbtn" data-w="x" aria-label="Close">✕</button></div><div class="wbody"${opt.remote?' data-remote="1"':''}></div><div class="rz"></div>`;
  desk.append(el);w=wins[id]={el,id,remote:!!opt.remote};
  el.addEventListener('pointerdown',()=>focusWin(id));
@@ -1908,9 +1966,9 @@ const APP_ICONS=[['notes','Sticky Notes','note'],['calc','Calculator','calc']];
 const DESK_ICONS=[['mail','Outpost Mail','mail','mail'],['sheet','SheetWorks','sheet','sheet'],['files','File Cabinet','cab','file'],['cal','Day Planner','cal','cal'],['appr','Approvals','stamp','doc'],['safety','Safety Desk','hat','safety'],['train','Training','cert'],['jobs','Careers','brief'],['org','Org Chart','org'],['dir','Company Directory','dir'],['hb','Employee Handbook','book'],['rec','My Record','rec'],['bin','Recycle Bin','bin','mail']];
 function renderDesk(){
  $('#icons').innerHTML=[...DESK_ICONS.filter(x=>!x[3]||has(x[3])),...APP_ICONS.filter(a=>meta.own[a[0]])].map(([id,t,i])=>`<button class="ic" data-o="${id}">${ico(i,32)}<span>${t}</span></button>`).join('');
- const SI=[...DESK_ICONS.filter(x=>x[3]&&x[0]!=='bin'&&has(x[3])),...(has('call')?[['call','Meridian Voice','phone']]:[]),['train','Training','cert'],['jobs','Careers','brief'],['org','Org Chart','org'],['dir','Company Directory','dir'],['hb','Employee Handbook','book'],['rec','My Record','rec'],...APP_ICONS.filter(a=>meta.own[a[0]]),null,['tour','Show me around','book'],['disp','Display settings…','dir'],['break','Take a break','brk'],['leave','Leave early…','door']];
+ const SI=[...DESK_ICONS.filter(x=>x[3]&&x[0]!=='bin'&&has(x[3])),...(has('call')?[['call','Meridian Voice','phone']]:[]),['train','Training','cert'],['jobs','Careers','brief'],['org','Org Chart','org'],['dir','Company Directory','dir'],['hb','Employee Handbook','book'],['rec','My Record','rec'],...APP_ICONS.filter(a=>meta.own[a[0]]),null,['tour','Show me around','book'],...(HH()?[]:[['disp','Display settings…','dir']]),['break','Take a break','brk'],['leave','Leave early…','door']];
  $('#sitems').innerHTML=SI.map(s=>s?`<button class="si" data-s="${s[0]}" role="menuitem">${ico(s[2],24)}<span>${s[1]}</span></button>`:'<div class="sep"></div>').join('');
- $('#dphone').hidden=!has('call')||phoneD2();$('#trayPhone').hidden=!has('call');$('#trayMail').hidden=!has('mail');
+ $('#dphone').hidden=!has('call')||phoneD2()||HH();$('#trayPhone').hidden=!has('call');$('#trayMail').hidden=!has('mail');
  renderDecor();updCoffee();
 }
 function plantSVG(v){const st=v<=0?0:v<4?1:v<7?2:v<10?3:4,leaf=st===0?'#8a7a3a':'#3e9e4a',edge=st===0?'#5a4a1a':'#1d5a28';let L='';
@@ -1927,7 +1985,7 @@ function renderDecor(){
 }
 function updCoffee(){const b=$('#coffee');if(!b)return;b.hidden=!meta.own.coffee||D2||!S;if(b.hidden)return;b.innerHTML=ico('mug',18)+(S.freeze>0?` ${S.freeze}s`:save.coffeeDay===save.day?' Used':' Coffee');b.disabled=save.coffeeDay===save.day&&!(S.freeze>0)}
 const openIcon=id=>{if(id==='bin'){openWin('mail');if(S){S.folder='deleted';S.sel=null;updMail()}}else openWin(id)};
-$('#icons').addEventListener('click',e=>{const b=e.target.closest('.ic');document.querySelectorAll('.ic').forEach(x=>x.classList.toggle('sel',x===b))});
+$('#icons').addEventListener('click',e=>{const b=e.target.closest('.ic');document.querySelectorAll('.ic').forEach(x=>x.classList.toggle('sel',x===b));if(b&&HH())openIcon(b.dataset.o)});
 $('#icons').addEventListener('dblclick',e=>{const b=e.target.closest('.ic');if(b)openIcon(b.dataset.o)});
 $('#icons').addEventListener('keydown',e=>{const b=e.target.closest('.ic');if(b&&e.key==='Enter')openIcon(b.dataset.o)});
 $('#desk').addEventListener('pointerdown',e=>{if(e.target.id==='desk')document.querySelectorAll('.ic').forEach(x=>x.classList.remove('sel'))});
@@ -1948,7 +2006,7 @@ function tourSteps(){
  const T=types(),st=[[null,'Welcome to WorkStation 98',`You're <b>${esc(role().t)}</b> in ${D().n}. This quick tour shows you around. The shift clock is paused until it ends.`],
  ['#clock','The shift clock','Your shift runs 9:00 AM to 5:00 PM in fast time. Everything must be done before it is due, and anything left at 5:00 PM counts as missed.'],
  ['#xpb','XP bar','Correct work earns XP. Fill this bar, put in enough days, and keep a B or better to earn a promotion offer. Click it any time to see My Record.']];
- const map={mail:['[data-o=mail]','Outpost Mail','Every email needs one action: Forward, Reply, Archive, Delete or Report Phishing. Shortcuts: R, F, A, D, P.'],call:['#dphone','The desk phone','When it rings, click it to answer. Greet the caller properly, then answer, transfer or take a message before their patience runs out.'],sheet:['[data-o=sheet]','SheetWorks','Worksheets arrive during the day. Fill in the white cells with numbers or formulas like =SUM(E2:E6), then Submit.'],file:['[data-o=files]','File Cabinet','Scanned documents land in Scans to file. Drag each one to its folder, or use Move to.'],cal:['[data-o=cal]','Day Planner','Book each meeting request in the smallest room that fits, with no conflicts, inside its time window.'],doc:['[data-o=appr]','Approvals','Check each form against the rules in the Handbook. Approve it, or reject it with the right reason.'],safety:['[data-o=safety]','Safety Desk','Classify incidents and spot hazards on inspections. Emergencies always mean calling 911 first.']};
+ const map={mail:['[data-o=mail]','Outpost Mail','Every email needs one action: Forward, Reply, Archive, Delete or Report Phishing. Shortcuts: R, F, A, D, P.'],call:[HH()?'#trayPhone':'#dphone','The desk phone',(HH()?'When it rings, this button flashes orange: tap it to answer.':'When it rings, click it to answer.')+' Greet the caller properly, then answer, transfer or take a message before their patience runs out.'],sheet:['[data-o=sheet]','SheetWorks','Worksheets arrive during the day. Fill in the white cells with numbers or formulas like =SUM(E2:E6), then Submit.'],file:['[data-o=files]','File Cabinet','Scanned documents land in Scans to file. Drag each one to its folder, or use Move to.'],cal:['[data-o=cal]','Day Planner','Book each meeting request in the smallest room that fits, with no conflicts, inside its time window.'],doc:['[data-o=appr]','Approvals','Check each form against the rules in the Handbook. Approve it, or reject it with the right reason.'],safety:['[data-o=safety]','Safety Desk','Classify incidents and spot hazards on inspections. Emergencies always mean calling 911 first.']};
  T.forEach(t=>{if(map[t])st.push(map[t])});
  st.push(['[data-o=hb]','Employee Handbook','Every right answer is in here: routing rules, site facts, policies and department guides. Keep it open, or put it on a second monitor.'],
   ['[data-o=train]','Training','Pass short courses to earn certs. Certs unlock promotions and job openings.'],
@@ -2104,7 +2162,7 @@ function ceoEnding(after){
 }
 function pension(){const avg=save.hist.length?save.hist.reduce((a,h)=>a+h.pct,0)/save.hist.length:0;return Math.round(((save.earned||0)*.3+(save.rank+1)*600+save.tDays*25)*(avg/100))}
 const LBTN=[['newg','New Career','door'],['retire','Retire','mug'],['store','Store','brief'],['ach','Achievements','cert'],['hist','Career History','rec'],['set','Settings','dir'],['d2','Display 2','dir'],['about','About','book']];
-function renderLbar(){$('#lbar').innerHTML=LBTN.map(([k,t,i])=>`<button class="btn" data-lb="${k}">${ico(i,20)}${t}</button>`).join('')+(installEvt?`<button class="btn" data-inst>${ico('logo',20)}Install app</button>`:'')+`<span id="lcash" title="Wallet: pay from every career">Wallet: <span class="money">${m0(meta.cash)}</span></span>`}
+function renderLbar(){$('#lbar').innerHTML=LBTN.filter(x=>!(HH()&&x[0]==='d2')).map(([k,t,i])=>`<button class="btn" data-lb="${k}">${ico(i,20)}${t}</button>`).join('')+(installEvt?`<button class="btn" data-inst>${ico('logo',20)}Install app</button>`:'')+`<span id="lcash" title="Wallet: pay from every career">Wallet: <span class="money">${m0(meta.cash)}</span></span>`}
 let storeTab='wall',panelKind=null;
 function panel(kind){
  panelKind=kind;renderLbar();const P=$('#lpanel');P.hidden=false;let t='',h='';
@@ -2123,7 +2181,8 @@ function panel(kind){
  else if(kind==='set'){t='Settings';const st=meta.set;
   h=`<div class="set"><fieldset><legend>Clock speed (real seconds per game minute)</legend>${[['relaxed','Relaxed (1.5 s, 12-minute days)'],['normal','Normal (1 s, 8-minute days)'],['fast','Fast (0.7 s, 5.6-minute days)']].map(([k,n])=>`<label><input type="radio" name="spd" value="${k}" ${st.speed===k?'checked':''}>${n}</label>`).join('')}</fieldset>
   <fieldset><legend>Options</legend><label><input type="checkbox" data-set="sound" ${st.sound?'checked':''}>Sound effects</label><label><input type="checkbox" data-set="toasts" ${st.toasts?'checked':''}>Pop-up notices (errors always show)</label><label><input type="checkbox" data-set="boot" ${st.boot?'checked':''}>Startup screen on launch</label><label><input type="checkbox" data-set="big" ${st.big?'checked':''}>Larger text</label><label><input type="checkbox" data-set="tutorial" ${st.tutorial?'checked':''}>Guided tour on a new career's first day</label></fieldset>
-  <fieldset><legend>Second monitor</legend><div id="dispSet" style="width:100%">${dispHTML()}</div></fieldset>
+  <fieldset><legend>Handheld mode (phones and tablets)</legend>${[['auto','Automatic'],['on','Always on'],['off','Off']].map(([k,n])=>`<label><input type="radio" name="hhm" value="${k}" ${(st.hh||'auto')===k?'checked':''}>${n}</label>`).join('')}<span style="color:#444">Full-screen windows, bigger buttons and touch-friendly apps.</span></fieldset>
+  ${HH()?'':`<fieldset><legend>Second monitor</legend><div id="dispSet" style="width:100%">${dispHTML()}</div></fieldset>`}
   <fieldset><legend>Danger zone</legend><button class="btn" data-wipe>Erase all progress…</button><span id="wipeh"></span></fieldset></div>`}
  else if(kind==='d2'){t='Use this window as Display 2';h=`<p style="margin:0">Make this window a second monitor for a game already running in another Chrome window (same profile, same game link).</p><ol style="margin:0;padding-left:20px"><li>In the main window, open <b>Settings</b> (logon screen) or <b>Start › Display settings</b> (during a shift) and click <b>Connect a second display</b>.</li><li>Type the 4-digit code here.</li></ol><div style="display:flex;gap:8px;align-items:center"><input id="d2code" class="sunk" inputmode="numeric" maxlength="4" style="height:34px;font-size:22px;width:110px;padding:2px 8px" aria-label="Pairing code"><button class="btn" data-join>Connect</button></div><p id="d2h" style="margin:0;color:#a00"></p>${BC?'':'<p style="color:#a00">This browser cannot link windows.</p>'}`}
  else if(kind==='about'){t='About Cubicle 98';h=`<p style="margin:0"><b>Cubicle 98</b>, an office career simulator on WorkStation 98.</p><ul><li>Work 9-to-5 shifts in fast time. Every task has one right answer, and the Employee Handbook has the rules.</li><li>Earn XP and pay, pass Training courses for certs, and climb your department's ladder. Use the Careers board to transfer departments or offices.</li><li>A D or F review earns a written warning. Three warnings and you're fired.</li><li>Your wallet, store items, perks, achievements and unlocked departments last across every career.</li></ul><p style="margin:0;color:#555">Version 0.8 · Progress is saved in this browser.</p>`}
@@ -2144,7 +2203,7 @@ $('#lpanel').addEventListener('click',e=>{
  if(t.closest('[data-wipe]')){const h=$('#wipeh');if(h.dataset.arm){try{localStorage.removeItem(KEY);localStorage.removeItem(MKEY)}catch(x){}location.reload()}else{h.dataset.arm=1;h.innerHTML=' <b style="color:#a00">This erases every career, your wallet and all purchases. Click again to confirm.</b>'}return}
 });
 dispEvents($('#lpanel'),()=>{const d=$('#dispSet');if(d)d.innerHTML=dispHTML()});
-$('#lpanel').addEventListener('change',e=>{const t=e.target;if(t.name==='d2o'||t.name==='d2p'||t.dataset.d2)return;if(t.name==='spd')meta.set.speed=t.value;if(t.dataset.set)meta.set[t.dataset.set]=t.checked;applyTheme();persist()});
+$('#lpanel').addEventListener('change',e=>{const t=e.target;if(t.name==='d2o'||t.name==='d2p'||t.dataset.d2)return;if(t.name==='hhm'){meta.set.hh=t.value;persist();applyHH();panel('set');return}if(t.name==='spd')meta.set.speed=t.value;if(t.dataset.set)meta.set[t.dataset.set]=t.checked;applyTheme();persist()});
 
 function showLogin(){
  show('login');const nw=!save.started;
@@ -2175,10 +2234,19 @@ function boot(){
  b.onclick=fin;
  document.addEventListener('keydown',function k(){document.removeEventListener('keydown',k);if($('#boot').hidden===false)fin()});
 }
+function applyHH(){
+ const on=HH();document.body.classList.toggle('hh',on);
+ if(on&&!meta.set.hhInit){meta.set.hhInit=1;meta.set.speed='relaxed';persist()}
+ for(const k in wins){const w=wins[k];if(!w.remote)w.el.classList.toggle('max',on)}
+ if(S&&!D2){renderDesk();updPhone()}
+ if(!$('#login').hidden)renderLbar();
+ if(wins.mail)updMail();if(wins.cal)updCal();
+}
+{let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(document.body.classList.contains('hh')!==HH())applyHH()},200)})}
 let installEvt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(!$('#login').hidden)renderLbar()});
 if(TOP&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-applyTheme();
+applyTheme();applyHH();
 {const q=new URLSearchParams(location.search).get('d2');if(q&&/^\d{4}$/.test(q)){showLogin();panel('d2');$('#d2code').value=q;d2join(q)}else if(meta.set.boot)boot();else showLogin()}
 }
 </script>
