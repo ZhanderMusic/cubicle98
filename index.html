@@ -200,6 +200,10 @@ button,select,input{font:inherit;color:inherit}
 .done{margin:8px 12px 0;padding:6px 10px;border:1px solid}
 .done.ok{background:#e8f6ea;border-color:#5aa36a}
 .done.bad{background:#fbe9e7;border-color:#c66}
+.done.part{background:#fff6dd;border-color:#c9a23a}
+.tyfb{margin:4px 0;padding-left:4px;list-style:none}.tyfb li.ok{color:#1d6b2c}.tyfb li.no{color:#a01e1e}.tyfb li.pt{color:#8a6100}
+.tymail{background:#fff;padding:8px 10px;display:grid;gap:6px;font-family:Tahoma,Verdana,sans-serif;font-size:14px}.tyfix{color:#444;user-select:none}
+#tyb{width:100%;box-sizing:border-box;min-height:84px;resize:vertical;font:inherit;border:1px solid #7f9db9;padding:6px;background:#fffff4}
 .mstat{display:flex;gap:3px;margin-top:3px;flex:none}
 .mstat span{flex:1;padding:2px 6px;border:1px solid;border-color:var(--d) #fff #fff var(--d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mstat span+span{flex:0 1 auto}
@@ -770,10 +774,10 @@ function genFwd(){
 }
 function genReply(){
  let s,b,raw,c=0;
- if(Math.random()<.3){const n=R([4,5,6,8,10,12,15,18]);s='Which meeting room?';b=`I'm setting up a meeting for ${n} people on Thursday. Which room should I book?`;raw=ROOM_OPTS;c=n<=6?0:n<=12?1:2}
+ if(Math.random()<.3){const n=R([4,5,6,8,10,12,15,18]);s='Which meeting room?';b=`I'm setting up a meeting for ${n} people on Thursday. Which room should I book?`;raw=ROOM_OPTS;c=n<=6?0:n<=12?1:2;var rk=[{need:[/room\s*a\b/],bad:[/room\s*b\b/,/board\s*room/],label:'Room A'},{need:[/room\s*b\b/],bad:[/room\s*a\b/,/board\s*room/],label:'Room B'},{need:[/board\s*room/,/(supervisor|manager|boss)/],bad:[/room\s*a\b/,/room\s*b\b/],label:'the Boardroom, with supervisor approval'}][c]}
  else [s,b,raw]=qPick();
  const p=inPerson(), ord=shuffle([0,1,2]);
- return{fn:p.n,fm:p.m,subj:s,body:b+`\n\nThanks,\n${p.f}`,opts:ord.map(i=>raw[i]),want:{t:'reply',c:ord.indexOf(c)},why:`The Handbook answer was: "${raw[c]}"`};
+ return{fn:p.n,fm:p.m,subj:s,body:b+`\n\nThanks,\n${p.f}`,opts:ord.map(i=>raw[i]),want:{t:'reply',c:ord.indexOf(c)},key:typeof rk!=='undefined'?rk:null,why:`The Handbook answer was: "${raw[c]}"`};
 }
 function genArch(){const [n,l,s,b]=R(ARCH);return{fn:n,fm:l+'@'+DOM,subj:s,body:b,want:{t:'arch'},why:'Internal announcements from @'+DOM+' get archived.'}}
 function genDel(){const [n,m,s,b]=R(DEL);return{fn:n,fm:m,subj:s,body:b+'\n\nUnsubscribe | View in browser',want:{t:'del'},why:'Outside advertising and newsletters are junk. Delete them.'}}
@@ -977,17 +981,63 @@ function tick(){if(D2)return;
 const SPD={relaxed:1500,normal:1000,fast:700};(function loop(){tick();setTimeout(loop,SPD[meta.set.speed]||1000)})();
 
 /* ---------- mail actions ---------- */
+/* ---------- typed email replies ---------- */
+const TY_STOP=new Set('the a an and or to of in on at for it its is are be been will we you your our they their them i my me so then this that these with by from as just please thanks thank hi hello there here would should could have has was were if any all also let know us up out get got about into than very really sure okay ok well hey dear regards sincerely best cheers what which when where who how there\'s it\'s that\'s'.split(' '));
+const TY_NUMW={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,hundred:100};
+const TY_PHR=[[/\bmoney back\b|\breimburs\w*/g,'refund'],[/\bsign(ed|s)?[- ]off( on)?\b|\bok(ay)?'?d\b|\bgreen[- ]?light\w*|\bapprov\w*/g,'approv'],[/\bfront desk\b|\breception(ist)?\b|\bsecurity desk\b/g,'frontdesk'],[/\bphoto id\b|\bdriver'?s licen[sc]e\b|\bidentification\b/g,'id'],[/\bstore credit\b/g,'storecredit'],[/\blost and found\b|\blost & found\b/g,'lostfound'],[/\bnew one\b/g,'replacement'],[/\bboss\b/g,'manager'],[/\bcan ?not\b|\bcan'?t\b|\bunable\b|\bwon'?t\b|\bdon'?t\b|\bdoesn'?t\b|\bisn'?t\b|\baren'?t\b|\bnot\b|\bnever\b|\bno\b|\bnope\b/g,' NEG '],[/\byes\b|\byep\b|\byeah\b|\babsolutely\b|\bof course\b|\bdefinitely\b/g,' YES '],[/\bmidnight\b/g,'12:00'],[/\bnoon\b|\bmidday\b/g,'12:00'],[/\btues?\b/g,'tuesday'],[/\bfri\b/g,'friday'],[/\bmon\b/g,'monday'],[/\bweds?\b/g,'wednesday'],[/\bthurs?\b/g,'thursday']];
+function tyNorm(txt){
+ let t=' '+String(txt).toLowerCase().replace(/[‘’]/g,"'").replace(/[–—]/g,' to ')+' ';
+ t=t.replace(/\b(half|quarter) past (\w+)/g,(_,q,h)=>`${TY_NUMW[h]??h}:${q==='half'?'30':'15'}`);
+ t=t.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[- ](one|two|three|four|five|six|seven|eight|nine)\b/g,(_,a,b)=>TY_NUMW[a]+TY_NUMW[b]);
+ t=t.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\b/g,w=>TY_NUMW[w]);
+ t=t.replace(/(\d)\.(\d)/g,'$1d$2');t=t.replace(/\$\s?([\d,]+(\.\d+)?)\s?k\b/g,(_,n)=>String(parseFloat(n.replace(/,/g,''))*1000)).replace(/\$\s?([\d,]+)(\.\d+)?/g,(_,n)=>n.replace(/,/g,'')).replace(/(\d),(\d{3})/g,'$1$2');
+ t=t.replace(/\b(\d{1,2})(?::(\d\d))?\s*(a\.?m\.?|p\.?m\.?|o'?clock)(?=\W)/g,(_,h,m)=>`${+h}:${m||'00'}`).replace(/\b0?(\d{1,2}):(\d\d)\b/g,(_,h,m)=>`${+h}:${m}`);
+ TY_PHR.forEach(([re,r])=>t=t.replace(re,' '+r+' '));
+ return t.split(/[^a-z0-9:A-Z]+/).filter(Boolean).map(w=>{if(/^(NEG|YES)$/.test(w)||/\d/.test(w))return w;w=w.replace(/'s$/,'');if(w.length>5)w=w.replace(/(ing|ed|es|al|ly|s)$/,'');else if(w.length>3)w=w.replace(/s$/,'');return w}).filter(w=>!TY_STOP.has(w)&&w.length>0&&!/^[a-z]$/.test(w));
+}
+const isNum=w=>/\d/.test(w);
+const tyHas=(T,k)=>T.has(k)||(/^\d+:00$/.test(k)&&T.has(k.split(':')[0]));
+function gradeTyped(m,text){
+ const T=new Set(tyNorm(text)),words=String(text).trim().split(/\s+/).filter(Boolean).length,ans=m.opts[m.want.c],others=m.opts.filter((_,i)=>i!==m.want.c);
+ const fb=[],model=`Handbook answer: "${ans}"`;
+ if(m.key){const lo=String(text).toLowerCase(),need=m.key.need.filter(re=>re.test(lo)),bad=m.key.bad.filter(re=>re.test(lo));
+  if(bad.length)return tyFix({res:'wrong',pts:0,fb:[`✗ Wrong room: that isn't the right size for this meeting.`],model});
+  if(need.length<m.key.need.length)return tyFix({res:'wrong',pts:0,fb:[`✗ You didn't say ${m.key.label}.`],model});
+  return tyFix({res:'ok',pts:10,fb:[`✓ You said ${m.key.label}.`],model})}
+ const Q=new Set(tyNorm(m.body||'')),C=new Set(tyNorm(ans).filter(w=>isNum(w)||!Q.has(w)||/^(NEG|YES)$/.test(w))),O=others.map(o=>new Set(tyNorm(o).filter(w=>isNum(w)||!Q.has(w)||/^(NEG|YES)$/.test(w)))),inAll=w=>O.every(s=>s.has(w));
+ const K=[...C].filter(w=>!inAll(w)),Kn=K.filter(isNum),Kc=K.filter(w=>!isNum(w)),Wall=new Set(O.flatMap(s=>[...s]).filter(w=>!C.has(w)));
+ const wrongN=[...Wall].filter(w=>isNum(w)&&tyHas(T,w)&&!Kn.some(k=>k===w||k.split(':')[0]===w)),wrongC=[...Wall].filter(w=>!isNum(w)&&T.has(w));
+ const gotN=Kn.filter(k=>tyHas(T,k)),gotC=Kc.filter(k=>T.has(k)),miss=Kn.filter(k=>!tyHas(T,k));
+ const hits=gotN.length+gotC.length,total=Kn.length+Kc.length||1,frac=hits/total;
+ if(gotN.length)fb.push(`✓ Correct detail${gotN.length>1?'s':''}: ${gotN.map(x=>x.replace('d','.')).join(', ')}`);
+ if(wrongN.length)fb.push(`✗ Wrong detail${wrongN.length>1?'s':''}: ${wrongN.join(', ')}`);
+ if(miss.length)fb.push(`✗ Missing detail${miss.length>1?'s':''}: ${miss.join(', ')}`);
+ const polarity=(C.has('NEG')&&T.has('YES')&&!T.has('NEG'))||(C.has('YES')&&T.has('NEG')&&!T.has('YES')&&O.some(s=>s.has('NEG')));
+ if(polarity)fb.push('✗ Your answer says the opposite of the Handbook.');
+ if(words<2&&!hits)return tyFix({res:'wrong',pts:0,fb:['✗ Too short to answer the question.'],model});
+ if(wrongN.length||polarity||hits===0||(wrongC.length&&wrongC.length>=hits)||(miss.length&&!gotN.length)){if(miss.length&&!gotN.length&&hits&&!wrongN.length)fb.push('✗ The key detail is missing.');else if(!hits&&!wrongN.length)fb.push('✗ This doesn\'t answer the question. Check the Handbook.');else if(wrongC.length>=hits&&!wrongN.length&&!polarity)fb.push('✗ This matches a wrong answer more than the right one.');return tyFix({res:'wrong',pts:0,fb,model})}
+ if(miss.length){fb.push('~ Partly answered: a detail is missing.');return tyFix({res:'part',pts:5,fb,model})}
+ if(Kn.length||frac>=.4){fb.push('✓ Answered the question.');return tyFix({res:'ok',pts:10,fb,model})}
+ if(frac>=.25){fb.push('~ Partly answered. Be more specific.');return tyFix({res:'part',pts:5,fb,model})}
+ fb.push('✗ Too vague to answer the question.');return tyFix({res:'wrong',pts:0,fb,model});
+}
+const tyFix=r=>(r.fb=r.fb.map(x=>x.replace(/(\d)d(\d)/g,'$1.$2')),r);
+const typedOn=()=>{const v=meta.set.typed||'rank';return v==='always'||(v==='rank'&&(save.rank>=2||save.dept==='hq'))};
+
 const LABEL={reply:'Replied',fwd:'Forwarded',arch:'Archived',del:'Deleted',phish:'Reported as phishing'};
 const cur=()=>S&&S.mails.find(m=>m.id===S.sel);
 function act(m,a){
  if(!m||m.done||S.over)return;
- const w=m.want, ok=w.t===a.t&&(w.t!=='fwd'||w.to===a.to)&&(w.t!=='reply'||w.c===a.c), late=S.min>m.due;
- let pts=ok?(late?5:10):0, sev=false;
+ const w=m.want, late=S.min>m.due, g=(a.t==='reply'&&a.txt!=null&&w.t==='reply')?gradeTyped(m,a.txt):null, ok=g?g.res!=='wrong':w.t===a.t&&(w.t!=='fwd'||w.to===a.to)&&(w.t!=='reply'||w.c===a.c);
+ if(g&&g.res==='wrong')m.why=g.fb.filter(x=>x[0]!=='✓').join(' ')+' '+g.model;
+ let pts=ok?Math.floor((g?g.pts:10)/(late?2:1)):0, sev=false;
  if(!ok&&w.t==='phish'&&(a.t==='reply'||a.t==='fwd')){pts=-10;sev=true}
- m.done={a,ok,late,pts,sev};m.read=true;m.folder=(a.t==='del'||a.t==='phish')?'deleted':'archive';S.comp=null;
+ m.done={a,ok,late,pts,sev,g,part:g&&g.res==='part'};m.read=true;
+ if(a.t==='reply'||a.t==='fwd'){const first=m.fn.split(' ')[0];(S.sent||(S.sent=[])).push({id:m.id,at:S.min,t:a.t,to:a.t==='fwd'?DIRS[a.to].name:m.fn,toM:a.t==='fwd'?DIRS[a.to].mail:m.fm,subj:(a.t==='fwd'?'FW: ':'RE: ')+m.subj,body:a.t==='fwd'?`${save.name} forwarded this message.`:`Hello ${first},\n\n${a.txt!=null?a.txt:m.opts[a.c]}\n\nSincerely,\n${save.name}\n${role().t}`})}m.folder=(a.t==='del'||a.t==='phish')?'deleted':'archive';S.comp=null;
  S.stat=LABEL[a.t]+(a.t==='fwd'?' to '+DIRS[a.to].name:'')+(late?' (late, half credit).':'.');
  if(sev){snd('err');toast('Security incident',"You responded to a phishing email. "+m.why,true)}
  else if(!ok){snd('err');toast('Notice: handled incorrectly',m.why,true)}
+ else if(g&&g.res==='part'){toast('Reply graded: partial credit',g.fb.filter(x=>x[0]!=='✓').join(' '),true)}
  if(S.folder==='inbox'){const nx=S.mails.filter(x=>x.folder==='inbox'&&!x.done);S.sel=nx.length?nx[nx.length-1].id:null;const c=cur();if(c)c.read=true}
  updMail();updTray();
 }
@@ -1003,13 +1053,14 @@ function renderMail(b){
  });
  updMail();
 }
-function selMail(id){S.sel=id;const m=cur();if(m)m.read=true;S.comp=null;updMail();updTray()}
+function selMail(id){if(id!==S.sel)S.draft='';S.sel=id;const m=cur();if(m)m.read=true;S.comp=null;updMail();updTray()}
 function doAct(x){
  if(x==='back'){S.sel=null;S.comp=null;updMail();return}
  const m=cur();if(!m||!S.running)return;
- if(x==='reply'||x==='fwd'){S.comp=x;updPrev();const f=mp('.comp input,.comp select');if(f)f.focus();return}
+ if(x==='reply'||x==='fwd'){S.comp=x==='reply'&&typedOn()?'replyT':x;updPrev();const f=mp('.comp textarea,.comp input,.comp select');if(f)f.focus();return}
  if(x==='cancel'){S.comp=null;updPrev();return}
  if(x==='send'){
+  if(S.comp==='replyT'){const v=(mp('#tyb')||{}).value||'';if(!v.trim()){S.stat='Type your reply before sending.';updStat();return}S.draft='';act(m,{t:'reply',txt:v.trim()});return}
   if(S.comp==='reply'){const v=mp('input[name=ro]:checked');if(!v){S.stat='Choose a reply before sending.';updStat();return}act(m,{t:'reply',c:+v.value})}
   else{const v=mp('#fwto').value;if(!v){S.stat='Choose who to forward it to.';updStat();return}act(m,{t:'fwd',to:v})}
   return}
@@ -1019,25 +1070,40 @@ function updMail(){if(!wins.mail||!S)return;updFold();updList();updPrev();updSta
 function updFold(){
  const el=mp('.mfold');if(!el)return;
  const c=f=>S.mails.filter(m=>m.folder===f&&(f!=='inbox'||!m.done)).length;
- el.innerHTML=[['inbox','Inbox','inbox'],['archive','Archive','arch'],['deleted','Deleted','bin']].map(([f,t,i])=>`<button class="fold ${S.folder===f?'on':''}" data-f="${f}">${ico(i,16)}<span>${t}</span>${f==='inbox'&&c(f)?'<b>('+c(f)+')</b>':''}</button>`).join('');
+ el.innerHTML=[['inbox','Inbox','inbox'],['sent','Sent','mail'],['archive','Archive','arch'],['deleted','Deleted','bin']].map(([f,t,i])=>`<button class="fold ${S.folder===f?'on':''}" data-f="${f}">${ico(i,16)}<span>${t}</span>${f==='inbox'&&c(f)?'<b>('+c(f)+')</b>':''}</button>`).join('');
 }
+function gradeBox(m){const d=m&&m.done;if(!d)return'';const g=d.g,cls=d.ok?(d.part?'part':'ok'):'bad',head=`${LABEL[d.a.t]}${d.a.t==='fwd'?' to '+esc(DIRS[d.a.to].name):''} · <b>${d.pts}/10</b>${d.late?' (late, half credit)':''}`;
+ if(!g)return`<div class="done ${cls}">${head}${d.ok?' · correct.':' · incorrect. '+esc(m.why)}</div>`;
+ return`<div class="done ${cls}">${head} · ${d.ok?(d.part?'Partial credit':'Good answer'):'Incorrect'}<ul class="tyfb">${g.fb.map(x=>`<li class="${x[0]==='✓'?'ok':x[0]==='~'?'pt':'no'}">${esc(x)}</li>`).join('')}</ul><small>${esc(g.model)}</small></div>`}
 function updList(){
  const el=mp('.mlist');if(!el||!S)return;
+ if(S.folder==='sent'){const L=(S.sent||[]).slice().reverse();el.innerHTML=`<table class="ml"><colgroup><col style="width:24px"><col style="width:30%"><col><col style="width:76px"><col style="width:76px"></colgroup><thead><tr><th></th><th>To</th><th>Subject</th><th>Sent</th><th>Grade</th></tr></thead><tbody>${L.length?L.map(x=>{const m=S.mails.find(y=>y.id===x.id),d=m&&m.done;return`<tr data-id="${x.id}" class="${x.id===S.sel?'sel':''}"><td class="${d?(d.ok?'ok':'no'):''}">${d?(d.ok?'✓':'✗'):''}</td><td>${esc(x.to)}</td><td>${esc(x.subj)}</td><td>${fmt(x.at)}</td><td>${d?d.pts+'/10':''}</td></tr>`}).join(''):'<tr><td colspan="5" style="color:#808080;padding:10px">Nothing sent yet today.</td></tr>'}</tbody></table>`;return}
  const list=S.mails.filter(m=>m.folder===S.folder);
  el.innerHTML=`<table class="ml"><colgroup><col style="width:24px"><col style="width:30%"><col><col style="width:76px"><col style="width:76px"></colgroup><thead><tr><th></th><th>From</th><th>Subject</th><th>Received</th><th>${S.folder==='inbox'?'Due':'Status'}</th></tr></thead><tbody>${list.length?list.map(m=>{
   const d=m.done, cls=!d&&S.min>m.due?'od':!d&&m.due-S.min<=20?'soon':'';
-  return`<tr data-id="${m.id}" class="${m.read?'':'u'} ${m.id===S.sel?'sel':''}"><td class="${d?(d.ok?'ok':'no'):''}">${d?(d.ok?'✓':'✗'):(m.read?'':'●')}</td><td>${esc(m.fn)}</td><td>${esc(m.subj)}</td><td>${fmt(m.at)}</td><td class="${cls}">${d?(d.ok?(d.late?'Late':'Done'):'Wrong'):(S.min>m.due?'Overdue':fmt(m.due))}</td></tr>`}).join(''):'<tr><td colspan="5" style="color:#808080;padding:10px">No messages.</td></tr>'}</tbody></table>`;
+  return`<tr data-id="${m.id}" class="${m.read?'':'u'} ${m.id===S.sel?'sel':''}"><td class="${d?(d.ok?'ok':'no'):''}">${d?(d.ok?'✓':'✗'):(m.read?'':'●')}</td><td>${esc(m.fn)}</td><td>${esc(m.subj)}</td><td>${fmt(m.at)}</td><td class="${cls}">${d?(d.ok?(d.late?'Late':d.part?'Partial':'Done'):'Wrong'):(S.min>m.due?'Overdue':fmt(m.due))}</td></tr>`}).join(''):'<tr><td colspan="5" style="color:#808080;padding:10px">No messages.</td></tr>'}</tbody></table>`;
 }
 function updPrev(){
  const el=mp('.mprev');if(!el)return;const m=cur();
+ if(S.folder==='sent'){const x=(S.sent||[]).find(y=>y.id===S.sel);{const mm=mp('.mail');if(mm)mm.classList.toggle('reading',!!x)}
+  if(!x){el.innerHTML='<p class="empty">Select a sent message to see it and its grade.</p>';return}
+  el.innerHTML=`${HH()?'<div class="mtools"><button class="btn" data-act="back">← List</button></div>':''}${gradeBox(m)}<dl class="mhead"><dt>From:</dt><dd>${esc(save.name)} &lt;${D().box}@${DOM}&gt;</dd><dt>To:</dt><dd><b>${esc(x.to)}</b> &lt;${esc(x.toM)}&gt;</dd><dt>Sent:</dt><dd>${fmt(x.at)}</dd><dt>Subject:</dt><dd class="sj">${esc(x.subj)}</dd></dl><div class="mbody">${esc(x.body)}
+
+<span style="color:#666">----- Original message -----
+From: ${esc(m.fn)} &lt;${esc(m.fm)}&gt;
+Subject: ${esc(m.subj)}
+
+${esc(m.body)}</span></div>`;return}
+ if(S.comp==='replyT'&&m&&!m.done&&!S.over){const ta=mp('#tyb');if(ta&&+ta.dataset.mid===m.id)return}
  {const mm=mp('.mail');if(mm)mm.classList.toggle('reading',!!(m&&m.folder===S.folder))}
  if(!m||m.folder!==S.folder){el.innerHTML=`<p class="empty">${S.folder==='inbox'&&!S.mails.some(x=>x.folder==='inbox'&&!x.done)?'Inbox clear. New mail will arrive during your shift.':'Select a message to read it.'}</p>`;return}
  const d=m.done, dis=d||S.over?'disabled':'';
  let comp='';
  if(!d&&S.comp==='reply')comp=`<fieldset class="comp"><legend>Reply to ${esc(m.fn)}</legend>${m.opts.map((o,i)=>`<label class="ro"><input type="radio" name="ro" value="${i}"><span>${i+1}. ${esc(o)}</span></label>`).join('')}<div class="cb"><button class="btn" data-act="send">Send</button><button class="btn" data-act="cancel">Cancel</button></div></fieldset>`;
+ if(!d&&S.comp==='replyT')comp=`<fieldset class="comp"><legend>Reply to ${esc(m.fn)}</legend><div class="tymail sunk"><div class="tyfix">Hello ${esc(m.fn.split(' ')[0])},</div><textarea id="tyb" data-mid="${m.id}" rows="4" placeholder="Type your answer here. The Employee Handbook has the facts you need.">${esc(S.draft||'')}</textarea><div class="tyfix">Sincerely,<br>${esc(save.name)}<br>${esc(role().t)}<br>${esc(D().n)} · Meridian Holdings</div></div><div class="cb"><button class="btn" data-act="send">Send</button><button class="btn" data-act="cancel">Cancel</button><small style="align-self:center;color:#555">${HH()?'':'Ctrl+Enter sends'}</small></div></fieldset>`;
  if(!d&&S.comp==='fwd')comp=`<fieldset class="comp"><legend>Forward to</legend><select id="fwto" class="sunk"><option value="">Choose a recipient…</option>${Object.entries(DIRS).map(([k,v])=>`<option value="${k}">${esc(v.name)} &lt;${esc(v.mail)}&gt;</option>`).join('')}</select><div class="cb"><button class="btn" data-act="send">Send</button><button class="btn" data-act="cancel">Cancel</button></div></fieldset>`;
  el.innerHTML=`<div class="mtools">${HH()?'<button class="btn" data-act="back">← List</button>':''}<button class="btn" data-act="reply" ${dis}><u>R</u>eply</button><button class="btn" data-act="fwd" ${dis}><u>F</u>orward</button><button class="btn" data-act="arch" ${dis}><u>A</u>rchive</button><button class="btn" data-act="del" ${dis}><u>D</u>elete</button><button class="btn" data-act="phish" ${dis}>Report <u>P</u>hishing</button></div>
- ${d?`<div class="done ${d.ok?'ok':'bad'}">${LABEL[d.a.t]}${d.a.t==='fwd'?' to '+esc(DIRS[d.a.to].name):''}${d.late?' · late':''}${d.ok?'':' · incorrect. '+esc(m.why)}</div>`:''}
+ ${d?(d.g?gradeBox(m):`<div class="done ${d.ok?'ok':'bad'}">${LABEL[d.a.t]}${d.a.t==='fwd'?' to '+esc(DIRS[d.a.to].name):''}${d.late?' · late':''}${d.ok?'':' · incorrect. '+esc(m.why)}</div>`):''}
  ${comp}
  <dl class="mhead"><dt>From:</dt><dd><b>${esc(m.fn)}</b> &lt;${esc(m.fm)}&gt;</dd><dt>To:</dt><dd>${esc(save.name)} &lt;${D().box}@${DOM}&gt;</dd><dt>Received:</dt><dd>${fmt(m.at)} · due by ${fmt(m.due)}</dd><dt>Subject:</dt><dd class="sj">${esc(m.subj)}</dd></dl>
  <div class="mbody">${esc(m.body)}</div>`;
@@ -1881,7 +1947,7 @@ function renderHb(b){
  <h3>16. Access Control</h3><table class="dt"><tr><th>Area</th><th>Departments allowed</th></tr>${Object.entries(ACCESS).map(([a,ks])=>`<tr><td>${a}</td><td>${ks.map(k=>DEPTS[k].n).join(', ')}</td></tr>`).join('')}</table><ul><li>Approve only when the department is allowed in that area <b>and</b> manager approval is attached.</li><li>Contractors use their sponsoring department and get 1 day of access at most.</li><li>CCTV review: flag every camera note where more people entered than badged in (tailgating).</li></ul>
  <h3>17. Shipping Desk</h3><p>Book the <b>cheapest</b> service that carries the weight and arrives in time. Lithium batteries can't go by air.</p><div class="paper">${rateTable()}</div><p><b>Inventory counts:</b> matching is OK, off by 1–2 units is Adjust, off by 3 or more is Recount.</p>
  <h3>18. Incident Command playbooks</h3>${INCIDENTS.map(x=>`<p><b>${esc(x.t)}</b></p><ol>${x.req.map(a=>`<li>${esc(a)}</li>`).join('')}</ol>`).join('')}
- <h3>19. Shortcuts</h3><p>In Outpost Mail: ↑/↓ to move, R reply, F forward, A archive, D delete, P report phishing. While replying, 1–3 picks an answer and Enter sends. On a call, 1–3 picks what you say.</p></div>`;
+ <h3>19. Shortcuts</h3><p>In Outpost Mail: ↑/↓ to move, R reply, F forward, A archive, D delete, P report phishing. While replying, 1–3 picks an answer and Enter sends. Typed replies: Ctrl+Enter sends, Esc cancels. On a call, 1–3 picks what you say.</p></div>`;
 }
 function renderRec(b){
  const R0=role(),pr=promoReqs(),s=sup();
@@ -2163,7 +2229,7 @@ function tourSteps(){
  const T=types(),st=[[null,'Welcome to WorkStation 98',`You're <b>${esc(role().t)}</b> in ${D().n}. This quick tour shows you around. The shift clock is paused until it ends.`],
  ['#clock','The shift clock','Your shift runs 9:00 AM to 5:00 PM in fast time. Everything must be done before it is due, and anything left at 5:00 PM counts as missed.'],
  ['#xpb','XP bar','Correct work earns XP. Fill this bar, put in enough days, and keep a B or better to earn a promotion offer. Click it any time to see My Record.']];
- const map={mail:['[data-o=mail]','Outpost Mail','Every email needs one action: Forward, Reply, Archive, Delete or Report Phishing. Shortcuts: R, F, A, D, P.'],call:[HH()?'#trayPhone':'#dphone','The desk phone',(HH()?'When it rings, this button flashes orange: tap it to answer.':'When it rings, click it to answer.')+' Greet the caller properly, then answer, transfer or take a message before their patience runs out.'],sheet:['[data-o=sheet]','SheetWorks','Worksheets arrive during the day. Fill in the white cells with numbers or formulas like =SUM(E2:E6), then Submit.'],file:['[data-o=files]','File Cabinet','Scanned documents land in Scans to file. Drag each one to its folder, or use Move to.'],cal:['[data-o=cal]','Day Planner','Book each meeting request in the smallest room that fits, with no conflicts, inside its time window.'],doc:['[data-o=appr]','Approvals','Check each form against the rules in the Handbook. Approve it, or reject it with the right reason.'],safety:['[data-o=safety]','Safety Desk','Classify incidents and spot hazards on inspections. Emergencies always mean calling 911 first.'],ticket:['[data-o=ticket]','ServiceDesk','Set each ticket\'s priority and route it to the right team.'],contract:['[data-o=contract]','Contract Review','Flag every clause that breaks contract policy.'],access:['[data-o=access]','Access Control','Approve or deny badge requests against the access matrix, and catch tailgaters on CCTV.'],ship:['[data-o=ship]','Shipping Desk','Book the cheapest service that fits each order, and reconcile inventory counts.'],incident:['[data-o=incident]','Incident Command','Emergencies arrive here. Click the playbook actions in the right order, fast.']};
+ const map={mail:['[data-o=mail]','Outpost Mail','Every email needs one action: Forward, Reply, Archive, Delete or Report Phishing. Shortcuts: R, F, A, D, P.'+(typedOn()?' You type your own replies: answer from the Handbook, and check Sent for your grade and feedback.':' Replies and forwards land in Sent with your grade.')],call:[HH()?'#trayPhone':'#dphone','The desk phone',(HH()?'When it rings, this button flashes orange: tap it to answer.':'When it rings, click it to answer.')+' Greet the caller properly, then answer, transfer or take a message before their patience runs out.'],sheet:['[data-o=sheet]','SheetWorks','Worksheets arrive during the day. Fill in the white cells with numbers or formulas like =SUM(E2:E6), then Submit.'],file:['[data-o=files]','File Cabinet','Scanned documents land in Scans to file. Drag each one to its folder, or use Move to.'],cal:['[data-o=cal]','Day Planner','Book each meeting request in the smallest room that fits, with no conflicts, inside its time window.'],doc:['[data-o=appr]','Approvals','Check each form against the rules in the Handbook. Approve it, or reject it with the right reason.'],safety:['[data-o=safety]','Safety Desk','Classify incidents and spot hazards on inspections. Emergencies always mean calling 911 first.'],ticket:['[data-o=ticket]','ServiceDesk','Set each ticket\'s priority and route it to the right team.'],contract:['[data-o=contract]','Contract Review','Flag every clause that breaks contract policy.'],access:['[data-o=access]','Access Control','Approve or deny badge requests against the access matrix, and catch tailgaters on CCTV.'],ship:['[data-o=ship]','Shipping Desk','Book the cheapest service that fits each order, and reconcile inventory counts.'],incident:['[data-o=incident]','Incident Command','Emergencies arrive here. Click the playbook actions in the right order, fast.']};
  T.forEach(t=>{if(map[t])st.push(map[t])});
  st.push(['[data-o=hb]','Employee Handbook','Every right answer is in here: routing rules, site facts, policies and department guides. Keep it open, or put it on a second monitor.'],
   ['#startBtn','Start menu','Your desktop only shows the apps your job needs. Everything else lives here: Training (earn certs), Careers (job openings), Org Chart, Directory, Take a break and Leave early. New apps appear on your desktop as you get promoted. Three bad reviews and you are fired, so good luck!']);
@@ -2211,11 +2277,14 @@ function dlg(t,html,btns){
 }
 
 /* ---------- keyboard ---------- */
+document.addEventListener('input',e=>{if(e.target.id==='tyb'&&S)S.draft=e.target.value});
 document.addEventListener('keydown',e=>{
+ if(S&&S.running&&(e.ctrlKey||e.metaKey)&&e.key==='Enter'&&e.target.id==='tyb'){e.preventDefault();doAct('send');return}
  if(!S||S.over||!S.running||!$('#modal').hidden||e.ctrlKey||e.metaKey||e.altKey)return;
  if(activeId==='call'&&wins.call){if(/^[1-3]$/.test(e.key)&&!e.target.matches('input,select,.rsb')){const b=wins.call.el.querySelector(`[data-o="${+e.key-1}"]`);if(b)b.click()}return}
  if(D2){if(wins[activeId]&&wins[activeId].remote&&!e.target.closest('.wbody[data-remote]')&&!e.target.matches('input,select,textarea,.rsb'))lsend({t:'wev',id:activeId,ev:'key',key:e.key,path:null});return}
  if(activeId!=='mail')return;
+ if(e.target.matches('textarea')){if(e.key==='Escape')doAct('cancel');return}
  if(S.comp==='reply'&&/^[1-3]$/.test(e.key)){const r=mp(`input[name=ro][value="${+e.key-1}"]`);if(r){r.checked=true;r.focus()}return}
  if(S.comp&&e.key==='Enter'){e.preventDefault();doAct('send');return}
  if(S.comp&&e.key==='Escape'){doAct('cancel');return}
@@ -2253,7 +2322,7 @@ function endDay(early){
  if(wins.call)closeWin('call');updPhone();
  const E=early?1:0;
  const cats=[
-  ['Emails','mail',S.mails.map(m=>({s:m.subj,r:m.done&&{...m.done,why:m.done.ok?'':m.why},w:'Never handled.'})),E*S.sched.length],
+  ['Emails','mail',S.mails.map(m=>({s:m.subj,r:m.done&&{...m.done,why:m.done.ok?(m.done.part?'Partial credit: '+m.done.g.fb.filter(x=>x[0]!=='✓').join(' '):''):m.why},w:'Never handled.'})),E*S.sched.length],
   ['Calls','call',S.calls.map(c=>({s:'Call: '+c.topic,r:c.res&&!c.res.missed?c.res:null,w:c.res?c.res.why:'Missed.'})),E*S.csched.length],
   ['Worksheets','sheet',S.sheets.map(h=>({s:'Worksheet: '+h.title,r:h.done,w:'Never submitted.'})),E*S.ssched.length],
   ['Filing batches','file',S.fbat.map(h=>({s:h.title,r:h.done,w:'Scans were left unfiled.'})),E*S.fsched.length],
@@ -2337,6 +2406,7 @@ function panel(kind){
  else if(kind==='set'){t='Settings';const st=meta.set;
   h=`<div class="set"><fieldset><legend>Clock speed (real seconds per game minute)</legend>${[['relaxed','Relaxed (1.5 s, 12-minute days)'],['normal','Normal (1 s, 8-minute days)'],['fast','Fast (0.7 s, 5.6-minute days)']].map(([k,n])=>`<label><input type="radio" name="spd" value="${k}" ${st.speed===k?'checked':''}>${n}</label>`).join('')}</fieldset>
   <fieldset><legend>Options</legend><label><input type="checkbox" data-set="sound" ${st.sound?'checked':''}>Sound effects</label><label><input type="checkbox" data-set="toasts" ${st.toasts?'checked':''}>Pop-up notices (errors always show)</label><label><input type="checkbox" data-set="boot" ${st.boot?'checked':''}>Startup screen on launch</label><label><input type="checkbox" data-set="big" ${st.big?'checked':''}>Larger text</label><label><input type="checkbox" data-set="tutorial" ${st.tutorial?'checked':''}>Guided tour on a new career's first day</label></fieldset>
+  <fieldset><legend>Email replies</legend>${[['rank','Typed from rank 2 up (multiple choice before that)'],['always','Always typed'],['off','Always multiple choice']].map(([v,t])=>`<label><input type="radio" name="typm" value="${v}" ${(st.typed||'rank')===v?'checked':''}>${t}</label>`).join('')}<small>Typed replies start with a greeting and end with your signature. You write the answer in between, and it's graded on the facts you include.</small></fieldset>
   <fieldset><legend>Handheld mode (phones and tablets)</legend>${[['auto','Automatic'],['on','Always on'],['off','Off']].map(([k,n])=>`<label><input type="radio" name="hhm" value="${k}" ${(st.hh||'auto')===k?'checked':''}>${n}</label>`).join('')}<span style="color:#444">Full-screen windows, bigger buttons and touch-friendly apps.</span></fieldset>
   ${HH()?'':`<fieldset><legend>Second monitor</legend><div id="dispSet" style="width:100%">${dispHTML()}</div></fieldset>`}
   <fieldset><legend>Danger zone</legend><button class="btn" data-wipe>Erase all progress…</button><span id="wipeh"></span></fieldset></div>`}
@@ -2359,7 +2429,7 @@ $('#lpanel').addEventListener('click',e=>{
  if(t.closest('[data-wipe]')){const h=$('#wipeh');if(h.dataset.arm){try{localStorage.removeItem(KEY);localStorage.removeItem(MKEY)}catch(x){}location.reload()}else{h.dataset.arm=1;h.innerHTML=' <b style="color:#a00">This erases every career, your wallet and all purchases. Click again to confirm.</b>'}return}
 });
 dispEvents($('#lpanel'),()=>{const d=$('#dispSet');if(d)d.innerHTML=dispHTML()});
-$('#lpanel').addEventListener('change',e=>{const t=e.target;if(t.name==='d2o'||t.name==='d2p'||t.dataset.d2)return;if(t.name==='hhm'){meta.set.hh=t.value;persist();applyHH();panel('set');return}if(t.name==='spd')meta.set.speed=t.value;if(t.dataset.set)meta.set[t.dataset.set]=t.checked;applyTheme();persist()});
+$('#lpanel').addEventListener('change',e=>{const t=e.target;if(t.name==='d2o'||t.name==='d2p'||t.dataset.d2)return;if(t.name==='hhm'){meta.set.hh=t.value;persist();applyHH();panel('set');return}if(t.name==='spd')meta.set.speed=t.value;if(t.name==='typm')meta.set.typed=t.value;if(t.dataset.set)meta.set[t.dataset.set]=t.checked;applyTheme();persist()});
 
 function showLogin(){
  show('login');const nw=!save.started;
