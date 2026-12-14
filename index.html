@@ -102,7 +102,13 @@ button,select,input{font:inherit;color:inherit}
 #trayMail{display:flex;align-items:center;gap:4px;background:none;border:0;cursor:var(--hand,pointer);padding:2px;min-height:28px}
 #trayMail.new svg{animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:.25}}
-#clock{min-width:62px;text-align:right}
+#clock{min-width:62px;text-align:right;cursor:var(--hand);padding:2px 4px}#clock:hover{background:rgba(0,0,0,.08)}
+#calPop{position:fixed;right:4px;bottom:44px;z-index:9500;width:min(640px,calc(100vw - 8px));padding:8px;display:grid;gap:8px;background:#c0c0c0;font-family:Tahoma,Verdana,sans-serif;font-size:13px}
+#calPop[hidden]{display:none}.calh{display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,var(--hl),var(--hl2));color:#fff;padding:4px 6px}.calh span{flex:1;font-size:12px}.calh .btn{min-width:24px;height:22px;padding:0}
+.cweek{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.cday{background:#fff;border:1px solid #808080;padding:5px;min-height:96px;display:flex;flex-direction:column;gap:3px}.cday.now{outline:2px solid var(--hl);outline-offset:-2px;background:#fffff0}.cday.past{background:#f4f4f4}
+.cdh{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding-bottom:2px}.cdh small{color:#666}.cdt{font-size:12px}.cgr{font-weight:700}.cgr small{font-weight:400;color:#555}.cgr.cnow{color:var(--hl)}.cgA{color:#1b7a2c}.cgB{color:#1f5aa8}.cgC{color:#8a6a00}.cgD{color:#b45309}.cgF{color:#b00020}.cev{font-size:11px;color:#8a4b00}.cev small{color:#777}
+.cnote{background:#fff;border:1px solid #808080;padding:6px;line-height:1.45}
+body.hh #calPop{bottom:52px;left:4px;right:4px;width:auto}body.hh .cweek{grid-template-columns:1fr}body.hh .cday{min-height:0}
 #start{position:absolute;left:2px;bottom:38px;width:250px;display:flex;z-index:99999}
 .sband{width:30px;background:linear-gradient(0deg,var(--hl),#3a6ea5);color:#fff;writing-mode:vertical-rl;transform:rotate(180deg);font-weight:700;font-size:17px;padding:10px 5px}
 .sband small{color:#e8b130}
@@ -129,7 +135,7 @@ button,select,input{font:inherit;color:inherit}
   <div id="task">
     <button class="btn" id="startBtn" aria-haspopup="menu"></button>
     <div id="tasks"></div>
-    <span id="nplate" hidden></span><button class="btn" id="coffee" hidden title="Coffee break: freeze the clock for 30 seconds"></button><button id="xpb" title="XP toward your next promotion"><b>XP</b><span class="xbar"><i></i></span><small></small></button><div id="tray"><button id="trayLink" hidden title="Display 2 connected"><i></i>2</button><button id="trayPhone" title="Desk phone"></button><button id="trayMail" title="Unhandled email"></button><span id="clock">9:00 AM</span></div>
+    <span id="nplate" hidden></span><button class="btn" id="coffee" hidden title="Coffee break: freeze the clock for 30 seconds"></button><button id="xpb" title="XP toward your next promotion"><b>XP</b><span class="xbar"><i></i></span><small></small></button><div id="tray"><button id="trayLink" hidden title="Display 2 connected"><i></i>2</button><button id="trayPhone" title="Desk phone"></button><button id="trayMail" title="Unhandled email"></button><span id="clock" role="button" tabindex="0" title="Calendar">9:00 AM</span></div><div id="calPop" class="win" hidden></div>
   </div>
   <div id="toasts"></div>
   <div id="tut" hidden><div class="spot"></div><div class="dlg bub"><div class="tbar"><span class="ttl"><b id="tutT">Welcome</b></span></div><div class="dbody" id="tutB"></div><div class="dbtns"><span class="step" id="tutN"></span><button class="btn" data-tut="skip">Skip tour</button><button class="btn" data-tut="next">Next</button></div></div></div>
@@ -851,7 +857,7 @@ function wage(k=save.dept,r=save.rank,l=save.loc){const b=certBump(k)+(k==='hq'?
 const m0=v=>'$'+Math.round(v).toLocaleString('en-US'),hr$=v=>'$'+v.toFixed(2)+'/hr';
 const DIFF={easy:{n:'Easy',due:30,pat:5,pay:.8,d:'More time and patient callers. Pay ×0.8.'},normal:{n:'Normal',due:0,pat:0,pay:1,d:'The standard Meridian experience.'},hard:{n:'Hard',due:-25,pat:-4,pay:1.3,d:'Tight deadlines and impatient callers. Pay ×1.3.'}};
 const DF=()=>DIFF[save.diff]||DIFF.normal, NG=()=>Math.min(3,meta.ngp||0);
-const DB=()=>(meta.own.monitor?15:0)+DF().due-10*NG();
+const DB=()=>(meta.own.monitor?15:0)+DF().due-10*NG()+(S&&S.dt?S.dt.due:0);
 const PAT=()=>(meta.own.chair?5:0)+DF().pat-2*NG();
 const STORE={
  wall:{n:'Wallpapers',items:{teal:{n:'Teal Classic',p:0,css:'radial-gradient(circle at 70% 45%,#38908c,#2f7d7a 60%)',base:'#2f7d7a'},
@@ -958,13 +964,75 @@ function qPick(){const P=PACK[save.dept];if(P&&Math.random()<.7){const[s,b,...o]
 function morning(){
  const s=sup(),R0=role(),last=save.hist[save.hist.length-1],base={fn:s.n,fm:s.m,want:{t:'arch'},why:'Your supervisor asked you to archive the morning message once read.'};
  if(save.dIn===0)return{...base,subj:`Welcome aboard: ${R0.t}`,body:`Hi ${save.name},\n\nWelcome to ${D().n}. As ${R0.t}, your work is:\n\n${types().map(t=>`• ${TYPES[t].n} in ${TYPES[t].app} (Handbook ${TYPES[t].hb})`).join('\n')}\n\nEvery email needs exactly one action before it's due: forward requests to the team that owns them, reply when the Handbook has the answer, archive company announcements, delete outside advertising, and report phishing.\n\nArchive this message to get started.\n\n${s.n}\n${s.t}`};
- return{...base,subj:`Good morning, ${dayName()}`,body:`Morning ${save.name},\n\n${last?`Yesterday you scored ${last.pct}% (grade ${last.g}). `:''}You're on as ${R0.t} today.\n\nTip: ${R(TIPS)}\n\nArchive this once you've read it.\n\n${s.f}`};
+ return{...base,subj:`Good morning, ${dayName()}`,body:`Morning ${save.name},\n\n${last?`${(save.day-1)%5?'Yesterday':'Last week you finished with'} ${last.pct}% (grade ${last.g}). `:''}You're on as ${R0.t} today. Heads up: it's a ${DT().n.toLowerCase()}. ${DT().d}\n\nTip: ${R(TIPS)}\n\nArchive this once you've read it.\n\n${s.f}`};
+}
+
+/* ---------- weeks, day types and office events ---------- */
+const weekNo=(d=save.day)=>Math.ceil(d/5),wkStart=(d=save.day)=>d-((d-1)%5);
+const DTYPE={
+ reg:{n:'Regular day',ic:'📋',d:'A normal day at the office.',mail:1,call:1,other:1,due:0,bonus:0},
+ rush:{n:'Monday rush',ic:'📈',d:'The weekend backlog hits: about 40% more email and calls, and more of everything else. +10% pay.',mail:1.4,call:1.3,other:1.25,due:0,bonus:.1},
+ quiet:{n:'Quiet Friday',ic:'☕',d:'Half the office is out early. Lighter workload and 15 extra minutes on every deadline.',mail:.75,call:.75,other:.75,due:15,bonus:0},
+ close:{n:'Month-end close',ic:'📊',d:'Every team is closing out the month: 50% more worksheets, forms and queue work. +10% pay.',mail:1,call:1,other:1.5,due:0,bonus:.1},
+ short:{n:'Short-staffed',ic:'🤒',d:'A flu is going around. You cover for coworkers: 25% more email, 40% more calls. +10% pay.',mail:1.25,call:1.4,other:1,due:0,bonus:.1},
+ crunch:{n:'Deadline day',ic:'⏰',d:'A big client deliverable is due. Every deadline is 10 minutes tighter. +15% pay.',mail:1,call:1,other:1.1,due:-10,bonus:.15},
+};
+function planWeek(){
+ const st=wkStart(),days=[Math.random()<.6?'rush':'reg','reg','reg','reg',Math.random()<.5?'quiet':'reg'],mid=shuffle(['close','short','crunch']);
+ [1,2,3].forEach(i=>{if(Math.random()<.4&&mid.length)days[i]=mid.pop()});
+ save.week={n:weekNo(st),start:st,days:days.map(t=>({t,ev:[]}))};save.wk={pay:0,xp:0,ok:0,total:0,grades:[],promo:null,ev:0};
+}
+const todayP=()=>{if(!save.week||save.week.start!==wkStart())planWeek();return save.week.days[(save.day-1)%5]};
+const DT=()=>DTYPE[todayP().t]||DTYPE.reg;
+const rushF=t=>t<90?.75:t>=180&&t<240?1.5:t>=240&&t<330?.85:1;
+/* mid-shift events: when(): available? start(): do it */
+const EVENTS=[
+ {k:'phone',n:'Phone system outage',when:()=>has('call'),start(){const to=S.min+ri(45,70);S.csched.forEach(c=>{if(c.t<to)c.t=to+ri(0,20)});S.csched.sort((a,b)=>a.t-b.t);S.phoneDown=to;return`The phone system is down until ${fmt(to)}. Expect a pile of calls when it comes back.`}},
+ {k:'mailq',n:'Mail server hiccup',when:()=>has('mail'),start(){const to=S.min+ri(40,60);S.sched=S.sched.map(t=>t<to?to+ri(0,12):t).sort((a,b)=>a-b);return`Outpost Mail is stuck until ${fmt(to)}. Everything held up will arrive at once.`}},
+ {k:'audit',n:'Surprise audit',when:()=>S.fbat.some(x=>!x.done)||S.docs.some(x=>!x.done)||(S.q&&Object.values(S.q).some(a=>a.some(x=>!x.done))),start(){const by=S.min+40;let n=0;[...S.fbat,...S.docs,...S.sheets,...(S.q?Object.values(S.q).flat():[])].forEach(x=>{if(!x.done&&x.due>by){x.due=by;n++}});UPDALL();return`Internal Audit wants everything in progress finished by ${fmt(by)}. ${n} open item${n===1?'':'s'} just moved up.`}},
+ {k:'net',n:'Network outage',when:()=>has('ticket'),start(){for(let i=0;i<4;i++)S.qsched.ticket.push(S.min+1+i*3);S.qsched.ticket.sort((a,b)=>a-b);return'The 4th floor network switch failed. Tickets are flooding into ServiceDesk.'}},
+ {k:'drill',n:'Fire drill',when:()=>S.min<400,start(){const p=20;S.freeze=(S.freeze||0)+p;if(has('incident'))setTimeout(()=>S&&!S.over&&qNew('incident'),50);return`Everyone outside! The clock stops for ${p} seconds while the building is evacuated.${has('incident')?' Incident Command has a new response to run.':''}`}},
+ {k:'donut',n:'Donuts in the break room',when:()=>true,start(){S.freeze=(S.freeze||0)+15;return'Someone brought donuts. The clock pauses for 15 seconds: enjoy.'}},
+ {k:'sick',n:'Coworker went home sick',when:()=>has('mail')||has('call'),start(){if(has('mail'))for(let i=0;i<3;i++)S.sched.push(S.min+ri(5,100));S.sched.sort((a,b)=>a-b);if(has('call'))for(let i=0;i<2;i++)S.csched.push({t:S.min+ri(10,110)});S.csched.sort((a,b)=>a.t-b.t);return'A coworker went home sick. Their email and calls are coming to you for the next couple of hours.'}},
+ {k:'vip',n:'Executive walkthrough',when:()=>true,start(){return'The regional director is walking the floor today. Finish the shift with a B or better for a +100 XP bonus.'}},
+];
+const UPDALL=()=>{try{updFiles();Object.values(UPD).forEach(f=>f&&f());updSheetList()}catch(e){}};
+function planEvents(){const n=Math.random()<.65?(Math.random()<.3?2:1):0,out=[];const ts=[ri(80,200),ri(220,360)];for(let i=0;i<n;i++)out.push(ts[i]);S.evAt=out;S.events=[]}
+function eventTick(){
+ if(!S.evAt||!S.evAt.length||S.evAt[0]>S.min)return;S.evAt.shift();
+ const pool=EVENTS.filter(e=>e.when()&&!S.events.some(x=>x.k===e.k));if(!pool.length)return;
+ const e=R(pool),txt=e.start();S.events.push({k:e.k,n:e.n,t:S.min,txt});todayP().ev.push({n:e.n,t:S.min});persist();
+ snd('ring');toast(`Office event: ${e.n}`,txt,true);calRender();
+}
+/* tray calendar */
+function calRender(){
+ const el=$('#calPop');if(!el||el.hidden||!save||!save.started)return;
+ const st=wkStart(),w=save.week&&save.week.start===st?save.week:null,ti=(save.day-1)%5,inShift=S&&!S.over;
+ const cell=(i)=>{const d=st+i,dt=w?DTYPE[w.days[i].t]:DTYPE.reg,h=save.hist.find(x=>x.d===d),ev=w?w.days[i].ev:[],cur=d===save.day;
+  return`<div class="cday ${cur?'now':''} ${h?'past':''}"><div class="cdh"><b>${DAYS[i].slice(0,3)}</b><small>${gdate(d).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</small></div><div class="cdt" title="${esc(dt.d)}">${dt.ic} ${dt.n}</div>${h?`<div class="cgr cg${h.g}">Grade ${h.g} <small>${h.pct}%</small></div>`:cur?`<div class="cgr cnow">${inShift?'Today':'Up next'}</div>`:''}${ev.map(e=>`<div class="cev">⚡ ${esc(e.n)} <small>${fmt(e.t)}</small></div>`).join('')}</div>`};
+ const wk=save.wk||{},dt=DT();
+ el.innerHTML=`<div class="calh"><b>Week ${weekNo()}</b><span>${gdate(st).toLocaleDateString('en-US',{month:'short',day:'numeric'})} – ${gdate(st+4).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</span><button class="btn" data-cx aria-label="Close">×</button></div>
+ <div class="cweek">${[0,1,2,3,4].map(cell).join('')}</div>
+ <div class="cnote"><b>Today: ${dt.ic} ${dt.n}.</b> ${esc(dt.d)}${S&&S.events&&S.events.length?`<br>${S.events.map(e=>`⚡ <b>${esc(e.n)}</b> (${fmt(e.t)}): ${esc(e.txt)}`).join('<br>')}`:''}</div>
+ <div class="cnote">This week so far: ${wk.grades&&wk.grades.length?`${wk.grades.length} day${wk.grades.length>1?'s':''} · average ${Math.round(wk.grades.reduce((a,b)=>a+b,0)/wk.grades.length)}% · ${m0(wk.pay||0)} earned`:'no shifts finished yet'}. Surprise events can happen any day.</div>`;
+}
+function calToggle(force){if(D2)return;const el=$('#calPop');el.hidden=force!=null?!force:!el.hidden;if(!el.hidden)calRender()}
+function weekReport(dayNo,after){
+ const wk=save.wk||{grades:[],pay:0,xp:0,ok:0,total:0,ev:0},n=weekNo(dayNo),hs=save.hist.filter(h=>h.d>=dayNo-4&&h.d<=dayNo),avg=hs.length?Math.round(hs.reduce((a,h)=>a+h.pct,0)/hs.length):0;
+ const g=avg>=90?'A':avg>=75?'B':avg>=60?'C':avg>=45?'D':'F',best=hs.slice().sort((a,b)=>b.pct-a.pct)[0],S0=sup();
+ const NOTE={A:"An outstanding week. You're exactly who we want to promote.",B:"A good, steady week. Keep building on it.",C:"An average week. Let's see more consistency next week.",D:"A rough week. I need to see real improvement.",F:"This week was not acceptable. Next week has to be different."};
+ meta.weeks=(meta.weeks||0)+1;if(g==='A')meta.aWeeks=(meta.aWeeks||0)+1;persist();
+ dlg(`Weekly Progress Report: Week ${n}`,`<div class="rev"><div class="grade g${g}">${g}</div><div><b class="big">${avg}%</b> weekly average<br>${esc(role().t)}, ${D().n}</div></div>
+ <table class="dt"><tr>${DAYS.map(d=>`<th>${d.slice(0,3)}</th>`).join('')}</tr><tr>${[0,1,2,3,4].map(i=>{const h=hs.find(x=>x.d===dayNo-4+i),w=save.week&&save.week.days[i];return`<td style="text-align:center">${h?`<b>${h.g}</b><br><small>${h.pct}%</small>`:'–'}${w?`<br><small>${DTYPE[w.t].ic} ${w.ev.length?'⚡'.repeat(w.ev.length):''}</small>`:''}</td>`}).join('')}</tr></table>
+ <table class="dt"><tr><td>Earned this week</td><td style="text-align:right"><span class="money">${m0(wk.pay)}</span></td></tr><tr><td>XP gained</td><td style="text-align:right">+${wk.xp}</td></tr><tr><td>Tasks handled correctly</td><td style="text-align:right">${wk.ok} of ${wk.total}</td></tr><tr><td>Office events</td><td style="text-align:right">${wk.ev}</td></tr><tr><td>Best day</td><td style="text-align:right">${best?DAYS[(best.d-1)%5]+' ('+best.pct+'%)':'–'}</td></tr><tr><td>Written warnings</td><td style="text-align:right">${save.strikes} of 3</td></tr>${wk.promo?`<tr><td>Promotion</td><td style="text-align:right">${esc(wk.promo)}</td></tr>`:''}</table>
+ ${XPREQ[save.rank+1]?`<p>Next promotion: <b>${esc(role(save.dept,save.rank+1).t)}</b> · XP ${save.xpIn} of ${XPREQ[save.rank+1]}.</p>`:''}
+ <p class="note">"${NOTE[g]}"<br>${esc(S0.n)}, ${esc(S0.t)}</p><p>Enjoy the weekend. <b>Week ${n+1}</b> starts Monday.</p>`,[{t:'Start the weekend',fn:after}]);
 }
 
 /* ---------- day state ---------- */
 let S=null, wins={}, activeId=null, zTop=10, AC=null;
 const dueWin=()=>Math.max(45,120-save.rank*10)+DB();
-function makeSched(f=1){const d=save.rank, a=Math.max(10,32-4*d)*f, b=Math.max(20,54-5*d)*f, out=[];let t=ri(6,14);while(t<450){out.push(t);t+=ri(a,b)}return out}
+function makeSched(f=1){const d=save.rank, a=Math.max(10,32-4*d)*f, b=Math.max(20,54-5*d)*f, out=[];let t=ri(6,14);while(t<450){out.push(t);t+=Math.max(3,Math.round(ri(a,b)*rushF(t)))}return out}
 function spawn(m,quiet){
  m.id=++S.seq;m.at=S.min;m.due=S.min+dueWin();m.folder='inbox';m.read=false;m.done=null;if(!m.opts)m.opts=GEN_REPLY;
  S.mails.unshift(m);
@@ -982,6 +1050,7 @@ function tick(){if(D2)return;
  if(!S||!S.running||S.over||document.hidden)return;
  if(S.freeze>0){S.freeze--;updCoffee();return}
  S.min++;
+ eventTick();
  if(meta.own.pager&&!D2)d2state().items.forEach(x=>{if(x.due-S.min===15){snd('ring');toast('Pager: 15 minutes',`${x.a}: ${x.t} is due at ${fmt(x.due)}.`,true)}});
  while(S.sched.length&&S.sched[0]<=S.min){S.sched.shift();spawn(gen())}
  while(S.ssched.length&&S.ssched[0]<=S.min){S.ssched.shift();newSheet()}
@@ -994,7 +1063,7 @@ function tick(){if(D2)return;
  updList();
  if(S.min>=480)endDay(false);
 }
-const SPD={relaxed:1500,normal:1000,fast:700};(function loop(){tick();setTimeout(loop,SPD[meta.set.speed]||1000)})();
+const SPD={relaxed:1125,normal:750,fast:500};(function loop(){tick();setTimeout(loop,SPD[meta.set.speed]||1000)})();
 
 /* ---------- mail actions ---------- */
 /* ---------- typed email replies ---------- */
@@ -1134,7 +1203,7 @@ const XFER=[['it',"My computer keeps freezing and I can't get any work done. Who
 const XFER_WRONG=["Sorry, I can't help with that.","Could you send us an email instead?","Try calling back tomorrow."];
 const CLOSE_OK=["Great, thanks for your help.","Perfect, thank you.","Thanks, have a good one."], CLOSE_BAD=["Hm. Okay then.","That's not really what I needed.","Fine. Goodbye."];
 const pnum=()=>'555-01'+ri(10,99), iext=()=>'EXT '+ri(2100,2899);
-function makeCallSched(f=1){const d=save.rank,out=[];let t=ri(25,55);while(t<440){out.push({t});t+=Math.round(ri(Math.max(40,90-8*d),Math.max(65,130-8*d))*f)}return out}
+function makeCallSched(f=1){const d=save.rank,out=[];let t=ri(25,55);while(t<440){out.push({t});t+=Math.round(ri(Math.max(40,90-8*d),Math.max(65,130-8*d))*f*rushF(t))}return out}
 function makeCall(item){
  const c={id:++S.cseq,at:S.min,ring:15,phase:'ring',log:[],wait:0,max:20,typing:false,greetBad:false,res:null};
  const greet=`Meridian Holdings, ${D().greet}. This is ${save.name}. How can I help?`;
@@ -1963,12 +2032,13 @@ function renderHb(b){
  <h3>16. Access Control</h3><table class="dt"><tr><th>Area</th><th>Departments allowed</th></tr>${Object.entries(ACCESS).map(([a,ks])=>`<tr><td>${a}</td><td>${ks.map(k=>DEPTS[k].n).join(', ')}</td></tr>`).join('')}</table><ul><li>Approve only when the department is allowed in that area <b>and</b> manager approval is attached.</li><li>Contractors use their sponsoring department and get 1 day of access at most.</li><li>CCTV review: flag every camera note where more people entered than badged in (tailgating).</li></ul>
  <h3>17. Shipping Desk</h3><p>Book the <b>cheapest</b> service that carries the weight and arrives in time. Lithium batteries can't go by air.</p><div class="paper">${rateTable()}</div><p><b>Inventory counts:</b> matching is OK, off by 1–2 units is Adjust, off by 3 or more is Recount.</p>
  <h3>18. Incident Command playbooks</h3>${INCIDENTS.map(x=>`<p><b>${esc(x.t)}</b></p><ol>${x.req.map(a=>`<li>${esc(a)}</li>`).join('')}</ol>`).join('')}
- <h3>19. Shortcuts</h3><p>In Outpost Mail: ↑/↓ to move, R reply, F forward, A archive, D delete, P report phishing. While replying, 1–3 picks an answer and Enter sends. Typed replies: Ctrl+Enter sends, Esc cancels. On a call, 1–3 picks what you say.</p></div>`;
+ <h3>19. Your work week</h3><p>You work Monday to Friday. Each day has a type, shown in the morning briefing and on the calendar (click the clock):</p><ul>${Object.values(DTYPE).map(d=>`<li>${d.ic} <b>${d.n}:</b> ${esc(d.d)}</li>`).join('')}</ul><p>Surprise office events can happen during any shift: phone or mail outages, surprise audits, fire drills, sick coworkers and more. Work tends to arrive in a rush first thing and after lunch, with a lull over the lunch hour. Every Friday you get a weekly progress report.</p>
+ <h3>20. Shortcuts</h3><p>In Outpost Mail: ↑/↓ to move, R reply, F forward, A archive, D delete, P report phishing. While replying, 1–3 picks an answer and Enter sends. Typed replies: Ctrl+Enter sends, Esc cancels. On a call, 1–3 picks what you say.</p></div>`;
 }
 function renderRec(b){
  const R0=role(),pr=promoReqs(),s=sup();
  b.innerHTML=`<div class="doc sunk"><div class="badge">${ico('rec',32)}<div><b class="big">${esc(save.name)}</b><br>${R0.t}, ${D().n}</div></div>
- <p>${esc(LO().full)}<br>${fdate(gdate())} · Day ${save.day} · ${save.dIn} days in role · ${save.tDays} days at Meridian<br>Supervisor: ${esc(s.n)}, ${esc(s.t)}<br>Difficulty: ${DF().n}${NG()?' · New Game+ '+NG():''} · Pay: <span class="money">${hr$(wage())}</span> · Earned this career: ${m0(save.earned||0)} · Wallet: ${m0(meta.cash)}<br>Career XP (all time): ${save.xp}</p>${XPREQ[save.rank+1]?`<p><b>XP toward ${role(save.dept,save.rank+1).t}:</b> ${save.xpIn} of ${XPREQ[save.rank+1]} (today's work is added at the end of your shift)</p><div class="bar sunk"><i style="width:${Math.min(100,save.xpIn/XPREQ[save.rank+1]*100)}%"></i></div>`:''}
+ <p>${esc(LO().full)}<br>${fdate(gdate())} · Week ${weekNo()}, ${dayName()} · ${save.dIn} days in role · ${save.tDays} days at Meridian<br>Supervisor: ${esc(s.n)}, ${esc(s.t)}<br>Difficulty: ${DF().n}${NG()?' · New Game+ '+NG():''} · Pay: <span class="money">${hr$(wage())}</span> · Earned this career: ${m0(save.earned||0)} · Wallet: ${m0(meta.cash)}<br>Career XP (all time): ${save.xp}</p>${XPREQ[save.rank+1]?`<p><b>XP toward ${role(save.dept,save.rank+1).t}:</b> ${save.xpIn} of ${XPREQ[save.rank+1]} (today's work is added at the end of your shift)</p><div class="bar sunk"><i style="width:${Math.min(100,save.xpIn/XPREQ[save.rank+1]*100)}%"></i></div>`:''}
  <p><b>Written warnings:</b> <span class="strk">${[0,1,2].map(i=>`<i class="${i<save.strikes?'x':''}"></i>`).join('')}</span> ${save.strikes} of 3</p>
  <p><b>Today's work:</b> ${types().map(t=>TYPES[t].n).join(', ')}</p>
  <p><b>Certs:</b> ${save.certs.length?save.certs.map(c=>CERTS[c].n+((save.cert2||[]).includes(c)?' (Level 2)':'')).join(', '):'None yet. Open Training to earn some.'}${certBump(save.dept)?` · Cert pay bump here: +${hr$(certBump(save.dept))}`:''}</p>
@@ -2243,7 +2313,7 @@ let saverRAF=0;
 let TUT=null;
 function tourSteps(){
  const T=types(),st=[[null,'Welcome to WorkStation 98',`You're <b>${esc(role().t)}</b> in ${D().n}. This quick tour shows you around. The shift clock is paused until it ends.`],
- ['#clock','The shift clock','Your shift runs 9:00 AM to 5:00 PM in fast time. Everything must be done before it is due, and anything left at 5:00 PM counts as missed.'],
+ ['#clock','The shift clock','Your shift runs 9:00 AM to 5:00 PM in fast time (about 6 real minutes). Everything must be done before it is due, and anything left at 5:00 PM counts as missed. Click the clock for this week\'s calendar: day types, office events and your grades.'],
  ['#xpb','XP bar','Correct work earns XP. Fill this bar, put in enough days, and keep a B or better to earn a promotion offer. Click it any time to see My Record.']];
  const map={mail:['[data-o=mail]','Outpost Mail','Every email needs one action: Forward, Reply, Archive, Delete or Report Phishing. Shortcuts: R, F, A, D, P.'+(typedOn()?' You type your own replies: answer from the Handbook, and check Sent for your grade and feedback.':' Replies and forwards land in Sent with your grade.')],call:[HH()?'#trayPhone':'#dphone','The desk phone',(HH()?'When it rings, this button flashes orange: tap it to answer.':'When it rings, click it to answer.')+' Greet the caller properly, then answer, transfer or take a message before their patience runs out.'],sheet:['[data-o=sheet]','SheetWorks','Worksheets arrive during the day. Fill in the white cells with numbers or formulas like =SUM(E2:E6), then Submit.'],file:['[data-o=files]','File Cabinet','Scanned documents land in Scans to file. Drag each one to its folder, or use Move to.'],cal:['[data-o=cal]','Day Planner','Book each meeting request in the smallest room that fits, with no conflicts, inside its time window.'],doc:['[data-o=appr]','Approvals','Check each form against the rules in the Handbook. Approve it, or reject it with the right reason.'],safety:['[data-o=safety]','Safety Desk','Classify incidents and spot hazards on inspections. Emergencies always mean calling 911 first.'],ticket:['[data-o=ticket]','ServiceDesk','Set each ticket\'s priority and route it to the right team.'],contract:['[data-o=contract]','Contract Review','Flag every clause that breaks contract policy.'],access:['[data-o=access]','Access Control','Approve or deny badge requests against the access matrix, and catch tailgaters on CCTV.'],ship:['[data-o=ship]','Shipping Desk','Book the cheapest service that fits each order, and reconcile inventory counts.'],incident:['[data-o=incident]','Incident Command','Emergencies arrive here. Click the playbook actions in the right order, fast.']};
  T.forEach(t=>{if(map[t])st.push(map[t])});
@@ -2294,6 +2364,8 @@ function dlg(t,html,btns){
 
 /* ---------- keyboard ---------- */
 document.addEventListener('input',e=>{if(e.target.id==='tyb'&&S)S.draft=e.target.value});
+$('#clock').addEventListener('click',e=>{e.stopPropagation();calToggle()});$('#clock').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();calToggle()}});
+$('#calPop').addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-cx]'))calToggle(false)});document.addEventListener('mousedown',e=>{const c=$('#calPop');if(c&&!c.hidden&&!e.target.closest('#calPop,#clock'))calToggle(false)});
 document.addEventListener('keydown',e=>{
  if(S&&S.running&&(e.ctrlKey||e.metaKey)&&e.key==='Enter'&&e.target.id==='tyb'){e.preventDefault();doAct('send');return}
  if(!S||S.over||!S.running||!$('#modal').hidden||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -2316,21 +2388,23 @@ const show=id=>['boot','splash','login','os'].forEach(s=>$('#'+s).hidden=s!==id)
 function startDay(){
  show('os');closeAll();$('#toasts').innerHTML='';
  if(!save.started){save.started=true;bump();persist()}
- const T=types(),f=t=>has(t)?(prim(t)?1:0):-1,spread=(n,lo,hi)=>Array.from({length:n},(_,k)=>Math.round(lo+(hi-lo)*(k+Math.random()*.6)/n)).sort((a,b)=>a-b);
+ todayP();const dt0=DT();
+ const T=types(),f=t=>has(t)?(prim(t)?1:0):-1,spread=(n,lo,hi)=>Array.from({length:n=Math.max(1,Math.round(n*dt0.other))},(_,k)=>Math.round(lo+(hi-lo)*(k+Math.random()*.6)/n)).sort((a,b)=>a-b);
  const rk=save.rank;
- S={min:0,running:false,over:false,mails:[],sched:f('mail')<0?[]:makeSched(f('mail')?1:1.35),seq:0,sel:null,comp:null,folder:'inbox',stat:'Ready.',
-  calls:[],csched:f('call')<0?[]:makeCallSched(f('call')?.7:1),cseq:0,call:null,
+ S={min:0,running:false,over:false,mails:[],sched:f('mail')<0?[]:makeSched((f('mail')?1:1.35)/dt0.mail),dt:dt0,seq:0,sel:null,comp:null,folder:'inbox',stat:'Ready.',
+  calls:[],csched:f('call')<0?[]:makeCallSched((f('call')?.7:1)/dt0.call),cseq:0,call:null,
   sheets:[],ssched:f('sheet')<0?[]:spread((f('sheet')?3:2)+Math.floor(rk/2),30,420),shSel:null,skinds:[],
   fbat:[],fbn:0,fsched:f('file')<0?[]:spread((f('file')?2:1)+(rk>=3?1:0),60,380),fSel:'scan',fFile:null,
   cals:[],calsched:f('cal')<0?[]:spread((f('cal')?2:1)+(rk>=3?1:0),80,360),calSel:null,rqSel:0,
   docs:[],dsched:f('doc')<0?[]:spread((f('doc')?5:3)+Math.floor(rk/2),30,400),dSel:null,q:Object.fromEntries(Object.keys(QAPPS).map(k=>[k,[]])),qs:{},qsched:Object.fromEntries(Object.keys(QAPPS).map(k=>[k,f(k)<0?[]:spread(k==='incident'?(f(k)?3:2):(f(k)?5:3)+Math.floor(rk/2),25,410)])),safes:[],safesched:f('safety')<0?[]:spread((f('safety')?5:3)+Math.floor(rk/2),25,410),sfSel:null,tSel:null,quiz:null};
+ planEvents();
  if(meta.own.hustle&&has('mail')){for(let i=0;i<3;i++)S.sched.push(ri(30,440));S.sched.sort((a,b)=>a-b)}
  meta.offices[save.loc]=1;setLoc();renderDesk();updPhone();updXP();
- $('#clock').textContent=fmt(0);$('#clock').title=`${fdate(gdate())} · Day ${save.day}`;
+ $('#clock').textContent=fmt(0);$('#clock').title=`${fdate(gdate())} · Week ${weekNo()}, ${dayName()}. Click for the calendar.`;
  if(has('mail'))spawn(morning(),true);updTray();
  const first=TYPES[T[0]].win;openWin(first==='call'?'mail':first);if(save.day===1)openWin('hb'),focusWin(first==='call'?'mail':first);
  const s=sup(),newT=save.dIn===0&&save.rank>0?role().add:null;
- dlg(`Shift briefing: ${dayName()}`,`<p><b>${esc(role().t)}</b>, ${D().n}<br>${esc(LO().full)} · ${fdate(gdate())}<br>Supervisor: ${esc(s.n)} · Pay: ${hr$(wage())} · ${DF().n}${NG()?' NG+'+NG():''}</p>${save.moved?`<p class="promo"><b>New office!</b> Welcome to ${esc(LO().n)}. Your coworkers are different here, and so are the site facts in Handbook section 4.</p>`:''}<p><b>Today's work:</b></p><ul>${T.map(t=>`<li>${TYPES[t].n} in ${TYPES[t].app}${t===newT?' <b>(new!)</b>':''} <small>(Handbook ${TYPES[t].hb})</small></li>`).join('')}</ul>${save.day===1?'<p>New here? Read the Employee Handbook, earn certs in <b>Training</b>, and watch the <b>Careers</b> board for openings.</p>':''}<p class="note">${esc(R(TIPS))}</p>`,[{t:'Start shift',fn:()=>{if(save.moved){save.moved=false;persist()}snd('start');if(save.tDays===0&&!save.toured&&meta.set.tutorial){save.toured=1;persist();startTour(true);TUT.go=false}else S.running=true}}]);
+ dlg(`Week ${weekNo()} · ${dayName()}: Shift briefing`,`<p class="promo"><b>${dt0.ic} ${dt0.n}.</b> ${esc(dt0.d)}</p><p><b>${esc(role().t)}</b>, ${D().n}<br>${esc(LO().full)} · ${fdate(gdate())}<br>Supervisor: ${esc(s.n)} · Pay: ${hr$(wage())} · ${DF().n}${NG()?' NG+'+NG():''}</p>${save.moved?`<p class="promo"><b>New office!</b> Welcome to ${esc(LO().n)}. Your coworkers are different here, and so are the site facts in Handbook section 4.</p>`:''}<p><b>Today's work:</b></p><ul>${T.map(t=>`<li>${TYPES[t].n} in ${TYPES[t].app}${t===newT?' <b>(new!)</b>':''} <small>(Handbook ${TYPES[t].hb})</small></li>`).join('')}</ul>${save.day===1?'<p>New here? Read the Employee Handbook, earn certs in <b>Training</b>, and watch the <b>Careers</b> board for openings.</p>':''}<p class="note">${esc(R(TIPS))}</p>`,[{t:'Start shift',fn:()=>{if(save.moved){save.moved=false;persist()}snd('start');if(save.tDays===0&&!save.toured&&meta.set.tutorial){save.toured=1;persist();startTour(true);TUT.go=false}else S.running=true}}]);
 }
 function endDay(early){
  if(!S||S.over)return;S.over=true;S.running=false;S.comp=null;closeMenu();rsClose();updMail();
@@ -2352,13 +2426,15 @@ function endDay(early){
  meta.cnt.phish+=S.mails.filter(m=>m.want.t==='phish'&&m.done&&m.done.ok).length;
  const pct=total?Math.max(0,Math.round(pts/(total*10)*100)):100;
  let g=pct>=90?'A':pct>=75?'B':pct>=60?'C':pct>=45?'D':'F', gain=Math.max(0,pts);
+ const vipB=(S.events||[]).some(e=>e.k==='vip')&&(pct>=75)?100:0;gain+=vipB;
  save.xp+=gain;save.xpIn+=gain;
  let coached=false;if((meta.inv.coach||0)>0&&g!=='A'){g={B:'A',C:'B',D:'C',F:'D'}[g];meta.inv.coach--;coached=true}
  let strike=g==='D'||g==='F'||sec>=2,forgiven=false,unionNote=false;if(strike&&meta.own.stapler&&!save.forgiven){strike=false;forgiven=true;save.forgiven=true}if(strike)save.strikes++;
  if(meta.own.union){if(strike)save.clean=0;else if(++save.clean>=10){save.clean=0;if(save.strikes>0){save.strikes--;unionNote=true}}}
  if(meta.own.plant)meta.plant=Math.max(0,Math.min(12,(meta.plant??3)+({A:2,B:1,C:0,D:-1,F:-2}[g])));
- const hrs=early?Math.max(0,S.min)/60:8,bonus=g==='A'?1.25:g==='B'?1.1:1,pay=Math.round((wage()*hrs*bonus+(meta.own.hustle?40:0))*100)/100;
+ const hrs=early?Math.max(0,S.min)/60:8,bonus=g==='A'?1.25:g==='B'?1.1:1,dayB=S.dt?S.dt.bonus:0,pay=Math.round((wage()*hrs*bonus*(1+dayB)+(meta.own.hustle?40:0))*100)/100;
  meta.cash+=pay;meta.earned+=pay;save.earned=(save.earned||0)+pay;meta.shifts++;if(g==='A')meta.aCount++;if(g==='A'&&save.diff==='hard')meta.hardA=(meta.hardA||0)+1;save.streak=(g==='A'||g==='B')?(save.streak||0)+1:0;meta.streakMax=Math.max(meta.streakMax,save.streak);meta.daysMax=Math.max(meta.daysMax,save.tDays+1);
+ todayP();Object.assign(save.wk,{pay:save.wk.pay+pay,xp:save.wk.xp+gain,ok:save.wk.ok+ok,total:save.wk.total+total,ev:save.wk.ev+(S.events||[]).length});save.wk.grades.push(pct);
  save.hist.push({d:save.day,g,pct});save.dIn++;save.tDays++;
  const fired=save.strikes>=3,dayNo=save.day,S0=sup(),pd=save.pending;
  let offer=null,moved=null;
@@ -2373,7 +2449,8 @@ function endDay(early){
  const rows=[...cats.filter(c=>c[2].length+c[3]).map(c=>[c[0],c[2].length+c[3]]),['Handled correctly',ok],['Of those, late',late],['Handled incorrectly',wrong],['Missed',miss],['Security incidents',sec]];
  const html=`<div class="rev"><div class="grade g${g}">${g}</div><div><b class="big">${pct}%</b> performance<br>+${gain} XP${XPREQ[save.rank+1]&&!fired?` (${save.xpIn} of ${XPREQ[save.rank+1]} toward ${role(save.dept,save.rank+1).t})`:''}${early?'<br>Left early':''}</div></div>
  <table class="dt">${rows.map(r=>`<tr><td>${r[0]}</td><td style="text-align:right;width:60px">${r[1]}</td></tr>`).join('')}</table>
- <p><b>Paycheck:</b> <span class="money">${m0(pay)}</span> (${hrs<8?hrs.toFixed(1)+' hours':'8 hours'} at ${hr$(wage())}${bonus>1?`, +${Math.round((bonus-1)*100)}% grade bonus`:''}${meta.own.hustle?', +$40 side hustle':''}) · Wallet: ${m0(meta.cash)}</p>
+ <p><b>Paycheck:</b> <span class="money">${m0(pay)}</span> (${hrs<8?hrs.toFixed(1)+' hours':'8 hours'} at ${hr$(wage())}${bonus>1?`, +${Math.round((bonus-1)*100)}% grade bonus`:''}${dayB?`, +${Math.round(dayB*100)}% ${S.dt.n.toLowerCase()} bonus`:''}${meta.own.hustle?', +$40 side hustle':''}) · Wallet: ${m0(meta.cash)}</p>
+ ${(S.events||[]).length?`<p><b>Office events today:</b> ${S.events.map(e=>esc(e.n)).join(', ')}.${vipB?' The director noticed your work: <b>+100 XP</b>.':''}</p>`:''}
  ${coached?'<p class="promo"><b>Performance Coach:</b> your grade was raised one letter.</p>':''}${unionNote?'<p class="promo"><b>Union:</b> 10 clean shifts erased a written warning.</p>':''}${relocMsg?`<p class="promo">${relocMsg}</p>`:''}${forgiven?'<p class="promo"><b>Lucky Stapler:</b> today would have been a written warning, but it was forgiven. This only works once per career.</p>':''}
  <p class="note">"${NOTES[g]}"<br>${esc(S0.n)}, ${esc(S0.t)}</p>
  ${strike?`<p class="warn"><b>Written warning ${fired?3:save.strikes} of 3.</b> ${sec>=2?'Two or more security incidents in one shift. ':''}${fired?'':'Three warnings and your employment ends.'}</p>`:''}
@@ -2384,11 +2461,12 @@ function endDay(early){
  ${errs.length?`<p><b>Mistakes to review${errs.length>8?' (first 8 of '+errs.length+')':''}:</b></p><ul>${errs.slice(0,8).map(m=>`<li><b>${esc(m.s)}</b>: ${esc(m.w)}</li>`).join('')}</ul>`:''}`;
  relocMsg='';snd(strike?'err':'start');
  let relNote='';
- const out=()=>{
+ const out0=()=>{
   if(fired)dlg('Notice of Termination',`<p>After three written warnings, Meridian Holdings has ended your employment effective immediately.</p><p>Please return your badge to the front desk.</p>`,[{t:'Start a new career',fn:()=>{closeAll();S=null;showLogin()}}]);
   else{closeAll();S=null;showLogin()}
  };
- dlg(`Daily Performance Review: Day ${dayNo}`,html,offer?[{t:'Accept promotion',fn:()=>{save.rank++;save.dIn=0;save.xpIn=0;meta.promos++;if(offer.toLoc!==save.loc){save.loc=offer.toLoc;save.moved=true;relocBonus()}bump();checkAch();persist();if(save.dept==='hq'&&save.rank===6&&!meta.endSeen)ceoEnding(out);else out()}},{t:'Not yet',fn:out}]:[{t:'Clock out',fn:out}]);
+ const out=()=>{if(!fired&&dayNo%5===0)weekReport(dayNo,out0);else out0()};
+ dlg(`Daily Performance Review: Week ${weekNo(dayNo)}, ${DAYS[(dayNo-1)%5]}`,html,offer?[{t:'Accept promotion',fn:()=>{if(save.wk)save.wk.promo=offer.t;save.rank++;save.dIn=0;save.xpIn=0;meta.promos++;if(offer.toLoc!==save.loc){save.loc=offer.toLoc;save.moved=true;relocBonus()}bump();checkAch();persist();if(save.dept==='hq'&&save.rank===6&&!meta.endSeen)ceoEnding(out);else out()}},{t:'Not yet',fn:out}]:[{t:'Clock out',fn:out}]);
 }
 let pickD='mail',pickDiff='normal';
 function ceoEnding(after){
@@ -2420,7 +2498,7 @@ function panel(kind){
   h=`<p style="margin:0">Lifetime pay: <b class="money">${m0(meta.earned)}</b> · Shifts worked: ${meta.shifts} · Careers: ${meta.careers+(save.started?1:0)} · Times fired: ${meta.fired}</p><div class="sunk" style="overflow:auto"><table class="dt" style="margin:0"><tr><th>Name</th><th>Final job</th><th>Office</th><th>Days</th><th>Earned</th><th>Ended</th></tr>${cur}${meta.hist.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.title)}, ${esc(x.dept)}</td><td>${esc(x.loc)}</td><td>${x.days}</td><td>${m0(x.earned)}</td><td>${x.how}${x.diff?'<br><small>'+esc(x.diff)+'</small>':''}</td></tr>`).join('')}${!cur&&!meta.hist.length?'<tr><td colspan="6">No careers yet.</td></tr>':''}</table></div>
   <h4 style="margin:4px 0">Lifetime totals</h4><p style="margin:0">${Object.entries(CNTN).map(([k,n])=>`${meta.cnt[k]||0} ${n}`).join(' · ')}</p>`}
  else if(kind==='set'){t='Settings';const st=meta.set;
-  h=`<div class="set"><fieldset><legend>Clock speed (real seconds per game minute)</legend>${[['relaxed','Relaxed (1.5 s, 12-minute days)'],['normal','Normal (1 s, 8-minute days)'],['fast','Fast (0.7 s, 5.6-minute days)']].map(([k,n])=>`<label><input type="radio" name="spd" value="${k}" ${st.speed===k?'checked':''}>${n}</label>`).join('')}</fieldset>
+  h=`<div class="set"><fieldset><legend>Clock speed (real time per workday)</legend>${[['relaxed','Relaxed (9-minute days)'],['normal','Normal (6-minute days)'],['fast','Fast (4-minute days)']].map(([k,n])=>`<label><input type="radio" name="spd" value="${k}" ${st.speed===k?'checked':''}>${n}</label>`).join('')}</fieldset>
   <fieldset><legend>Options</legend><label><input type="checkbox" data-set="sound" ${st.sound?'checked':''}>Sound effects</label><label><input type="checkbox" data-set="toasts" ${st.toasts?'checked':''}>Pop-up notices (errors always show)</label><label><input type="checkbox" data-set="boot" ${st.boot?'checked':''}>Startup screen on launch</label><label><input type="checkbox" data-set="big" ${st.big?'checked':''}>Larger text</label><label><input type="checkbox" data-set="tutorial" ${st.tutorial?'checked':''}>Guided tour on a new career's first day</label></fieldset>
   <fieldset><legend>Email replies</legend>${[['rank','Typed from rank 2 up (multiple choice before that)'],['always','Always typed'],['off','Always multiple choice']].map(([v,t])=>`<label><input type="radio" name="typm" value="${v}" ${(st.typed||'rank')===v?'checked':''}>${t}</label>`).join('')}<small>Typed replies start with a greeting and end with your signature. You write the answer in between, and it's graded on the facts you include.</small></fieldset>
   <fieldset><legend>Handheld mode (phones and tablets)</legend>${[['auto','Automatic'],['on','Always on'],['off','Off']].map(([k,n])=>`<label><input type="radio" name="hhm" value="${k}" ${(st.hh||'auto')===k?'checked':''}>${n}</label>`).join('')}<span style="color:#444">Full-screen windows, bigger buttons and touch-friendly apps.</span></fieldset>
@@ -2449,7 +2527,7 @@ $('#lpanel').addEventListener('change',e=>{const t=e.target;if(t.name==='d2o'||t
 
 function showLogin(){
  show('login');const nw=!save.started;
- $('#lgDay').textContent=`${dayName()}, Day ${save.day}`;
+ $('#lgDay').textContent=`Week ${weekNo()} · ${dayName()}`;
  $('#lgMsg').textContent=nw?'A new career at Meridian Holdings. Type your name, choose a starting department, and log on.':`${role().t}, ${D().n}. Log on to start today's shift.`;
  $('#lgForm').classList.toggle('wide',nw);
  const el=$('#lgDept');
