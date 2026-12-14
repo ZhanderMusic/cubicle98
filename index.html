@@ -1606,36 +1606,36 @@ function disp(sh,ref,v){if(v==='')return'';if(typeof v!=='number')return String(
 function newSh(title,kind,cols,R){return{kind,title,cols,R,cells:{},targets:{},src:'',instr:''}}
 const put=(sh,ref,v,lock,hdr)=>sh.cells[ref]={v:String(v),lock:!!lock,hdr:!!hdr};
 function shPostage(){
- const types=[['Letter',0.68],['Large envelope',1.39],['Small package',4.75],['Certified letter',5.33]],depts=shuffle(['Accounting','Sales','Human Resources','Legal','Marketing','Shipping','Executive']).slice(0,5);
- const sh=newSh('Postage log','postage',[{h:'Department',w:140,f:'t'},{h:'Mail type',w:130,f:'t'},{h:'Pieces',w:70,f:'n'},{h:'Rate',w:76,f:'$'},{h:'Cost',w:96,f:'$'}],7);
+ const nr=save.rank>=3?4:3,TR=nr+2,types=[['Letter',0.68],['Large envelope',1.39],['Small package',4.75],['Certified letter',5.33]],depts=shuffle(['Accounting','Sales','Human Resources','Legal','Marketing','Shipping','Executive']).slice(0,nr);
+ const sh=newSh('Postage log','postage',[{h:'Department',w:140,f:'t'},{h:'Mail type',w:130,f:'t'},{h:'Pieces',w:70,f:'n'},{h:'Rate',w:76,f:'$'},{h:'Cost',w:96,f:'$'}],TR);
  sh.cols.forEach((c,i)=>put(sh,L(i)+1,c.h,1,1));let tp=0,tc=0;
- depts.forEach((d,k)=>{const r=k+2,[ty,rate]=R(types),p=ri(3,60);put(sh,'A'+r,d,1);put(sh,'B'+r,ty,1);put(sh,'C'+r,p,1);put(sh,'D'+r,rate.toFixed(2),1);put(sh,'E'+r,'');sh.targets['E'+r]=Math.round(p*rate*100)/100;tp+=p;tc+=p*rate});
- put(sh,'A7','Total',1,1);put(sh,'B7','',1);put(sh,'C7','');put(sh,'D7','',1);put(sh,'E7','');sh.targets.C7=tp;sh.targets.E7=Math.round(tc*100)/100;
- sh.instr='Fill in Cost (Pieces × Rate) for each department, then total Pieces and total Cost in row 7. Type numbers, or formulas like =C2*D2 and =SUM(E2:E6).';
+ depts.forEach((d,k)=>{const r=k+2,[ty,rate]=R(types),p=ri(3,60);put(sh,'A'+r,d,1);put(sh,'B'+r,ty,1);put(sh,'C'+r,p,1);put(sh,'D'+r,rate.toFixed(2),1);put(sh,'E'+r,k===0?'=C2*D2':'');sh.targets['E'+r]=Math.round(p*rate*100)/100;tp+=p;tc+=p*rate});
+ put(sh,'A'+TR,'Total',1,1);put(sh,'B'+TR,'',1);put(sh,'C'+TR,'');put(sh,'D'+TR,'',1);put(sh,'E'+TR,'');sh.targets['C'+TR]=tp;sh.targets['E'+TR]=Math.round(tc*100)/100;
+ sh.instr=`Fill in Cost (Pieces × Rate) for each department, then total Pieces and Cost in row ${TR}. Row 2 is done for you: click E2, then ⤓ Fill down to copy it to the rest. For totals use =SUM(C2:C${TR-1}) and =SUM(E2:E${TR-1}).`;
  return sh;
 }
 function shPackages(){
- const n=4+Math.min(2,save.rank),car=[['ParcelGo','PG'],['SwiftShip','SW'],['Coastal Freight','CF']],dep=['Accounting','Sales','Human Resources','Legal','Marketing','Customer Care','Facilities'];
+ const n=3+(save.rank>=3?1:0),car=[['ParcelGo','PG'],['SwiftShip','SW'],['Coastal Freight','CF']],dep=['Accounting','Sales','Human Resources','Legal','Marketing','Customer Care','Facilities'];
  const sh=newSh('Package log','packages',[{h:'Tracking #',w:130,f:'t'},{h:'Carrier',w:120,f:'t'},{h:'Recipient',w:140,f:'t'},{h:'Department',w:130,f:'t'}],n+1);
  sh.cols.forEach((c,i)=>put(sh,L(i)+1,c.h,1,1));let src='<h4>Today\'s delivery slips</h4>';
- for(let k=0;k<n;k++){const r=k+2,[cn,cp]=R(car),tr=cp+ri(10000000,99999999),p=inPerson().n,d=R(dep);
-  ['A','B','C','D'].forEach(c=>put(sh,c+r,''));Object.assign(sh.targets,{['A'+r]:tr,['B'+r]:cn,['C'+r]:p,['D'+r]:d});
+ for(let k=0;k<n;k++){const r=k+2,[cn,cp]=R(car),tr=cp+ri(100000,999999),p=inPerson().n,d=R(dep);
+  ['A','C','D'].forEach(c=>put(sh,c+r,''));put(sh,'B'+r,cn,1);Object.assign(sh.targets,{['A'+r]:tr,['C'+r]:p,['D'+r]:d});
   src+=`<div class="slipc"><b>Slip ${k+1} of ${n} · ${cn}</b>Tracking: ${tr}<br>Deliver to: ${esc(p)}<br>Dept: ${d}</div>`}
- sh.src=src;sh.instr='Log each delivery slip in the package log, one row per slip, in the order shown. Spelling counts.';
+ sh.src=src;sh.instr='Log each delivery slip in the package log, one row per slip, in the order shown. The carrier is filled in for you. Capital letters don\'t matter, but spelling does.';
  return sh;
 }
 function shReconcile(){
- const items=shuffle([['Copy paper (case)',42.99],['Toner cartridge',89.5],['Packing tape (6 pk)',18.25],['Padded mailers (50)',31.4],['Shipping labels (500)',24.99],['Rubber bands (1 lb)',6.75],['Box cutter',8.49],['Postage scale',64.15]]).slice(0,6),v=R(VENDORS),inv=ri(1000,9999);
- const sh=newSh(`Reconcile invoice #${inv}`,'reconcile',[{h:'Item',w:170,f:'t'},{h:'Qty',w:60,f:'n'},{h:'Unit price',w:96,f:'$'},{h:'Line total',w:104,f:'$'}],8);
+ const items=shuffle([['Copy paper (case)',42.99],['Toner cartridge',89.5],['Packing tape (6 pk)',18.25],['Padded mailers (50)',31.4],['Shipping labels (500)',24.99],['Rubber bands (1 lb)',6.75],['Box cutter',8.49],['Postage scale',64.15]]).slice(0,5),v=R(VENDORS),inv=ri(1000,9999);
+ const sh=newSh(`Reconcile invoice #${inv}`,'reconcile',[{h:'Item',w:170,f:'t'},{h:'Qty',w:60,f:'n'},{h:'Unit price',w:96,f:'$'},{h:'Line total',w:104,f:'$'}],7);
  sh.cols.forEach((c,i)=>put(sh,L(i)+1,c.h,1,1));
- const errs=shuffle([0,1,2,3,4,5]).slice(0,2+(save.rank>=2?1:0));let tot=0,rows='';
+ const errs=shuffle([0,1,2,3,4]).slice(0,1+(save.rank>=3?1:0));let tot=0,rows='';
  items.forEach(([name,price],k)=>{const r=k+2,q=ri(1,12);let qv=String(q),pv=price.toFixed(2);
   if(errs.includes(k)){if(Math.random()<.5){let w=q+R([-2,-1,1,2,10]);if(w<1)w=q+3;qv=String(w)}else{const s=pv.split(''),j=R([...s.keys()].slice(0,-1).filter(x=>s[x]!=='.'&&s[x+1]!=='.'&&s[x]!==s[x+1]).concat([]))??0;[s[j],s[j+1]]=[s[j+1],s[j]];let w=s.join('');if(w===pv)w=(price+1).toFixed(2);pv=w}}
   put(sh,'A'+r,name,1);put(sh,'B'+r,qv);put(sh,'C'+r,pv);put(sh,'D'+r,`=B${r}*C${r}`,1);sh.targets['B'+r]=q;sh.targets['C'+r]=price;tot+=q*price;
   rows+=`<tr><td>${name}</td><td class="r">${q}</td><td class="r">${money(price)}</td><td class="r">${money(q*price)}</td></tr>`});
- put(sh,'A8','Total',1,1);put(sh,'B8','',1);put(sh,'C8','',1);put(sh,'D8','=SUM(D2:D7)',1);
+ put(sh,'A7','Total',1,1);put(sh,'B7','',1);put(sh,'C7','',1);put(sh,'D7','=SUM(D2:D6)',1);
  sh.src=`<h4>${esc(v.n)}</h4>INVOICE #${inv}<br>Bill to: Meridian Holdings, Mailroom<table><tr><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr>${rows}</table><b>TOTAL DUE: ${money(tot)}</b>`;
- sh.instr='This ledger was keyed in by hand. Compare it with the invoice and fix any Qty or Unit price cells that don\'t match. The Total should equal the invoice total when you\'re done.';
+ sh.instr='This ledger was keyed in by hand. Compare it with the invoice and fix any Qty or Unit price cells that don\'t match (there are ${1+(save.rank>=3?1:0)}). The Total should equal the invoice total when you\'re done.';
  return sh;
 }
 const SH_GEN={postage:shPostage,packages:shPackages,reconcile:shReconcile};
@@ -1643,7 +1643,7 @@ function makeSheetSched(n=2){const out=[];for(let k=0;k<n;k++)out.push(ri(30,70)
 const curSheet=()=>S&&S.sheets.find(s=>s.id===S.shSel);
 function newSheet(){
  if(!S.skinds.length)S.skinds=shuffle(D().sh);
- const sh=SH_GEN[S.skinds.pop()]();sh.id=++S.seq;sh.at=S.min;sh.due=S.min+DB()+Math.max(90,150-save.rank*10);sh.done=null;
+ const sh=SH_GEN[S.skinds.pop()]();sh.id=++S.seq;sh.at=S.min;sh.due=S.min+DB()+Math.max(110,170-save.rank*8);sh.done=null;
  S.sheets.unshift(sh);if(!S.shSel)S.shSel=sh.id;snd('mail');
  const el=toast('New worksheet assigned',`${sh.title} is waiting in SheetWorks. Due by ${fmt(sh.due)}.`);el.onclick=()=>{el.remove();S.shSel=sh.id;if(wins.sheet)updSheet();openWin('sheet')};
  updSheetList();
@@ -1661,14 +1661,23 @@ function gradeSheet(){
 }
 function renderSheet(b){
  b.innerHTML='<div class="sw"><div class="swlist sunk"></div><div class="swmain"></div></div>';
- b.addEventListener('click',e=>{const a=e.target.closest('[data-sh]');if(a){S.shSel=+a.dataset.sh;updSheet();return}if(e.target.closest('[data-sb]'))gradeSheet()});
- b.addEventListener('focusin',e=>{const t=e.target,sh=curSheet();if(!sh||!t.dataset.ref)return;const c=sh.cells[t.dataset.ref];if(t.tagName==='INPUT'&&!sh.done)t.value=c.v;fbar(t.dataset.ref,c?c.v:'')});
+ b.addEventListener('mousedown',e=>{if(e.target.closest('[data-fd2]'))e.preventDefault()});
+ b.addEventListener('click',e=>{const a=e.target.closest('[data-sh]');if(a){S.shSel=+a.dataset.sh;updSheet();return}if(e.target.closest('[data-fd2]')){fillDown();return}if(e.target.closest('[data-sb]'))gradeSheet()});
+ b.addEventListener('focusin',e=>{const t=e.target,sh=curSheet();if(!sh||!t.dataset.ref)return;S.shRef=t.dataset.ref;const c=sh.cells[t.dataset.ref];if(t.tagName==='INPUT'&&!sh.done)t.value=c.v;fbar(t.dataset.ref,c?c.v:'')});
  b.addEventListener('focusout',e=>{const t=e.target,sh=curSheet();if(!sh||sh.done||t.tagName!=='INPUT'||!t.dataset.ref)return;sh.cells[t.dataset.ref].v=t.value;refreshVals(sh)});
  b.addEventListener('input',e=>{if(e.target.dataset.ref)fbar(e.target.dataset.ref,e.target.value)});
  b.addEventListener('keydown',e=>{const t=e.target;if(t.tagName!=='INPUT'||!t.dataset.ref)return;
   if(e.key==='Enter'||e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const c=t.dataset.ref[0],r=+t.dataset.ref.slice(1),d=e.key==='ArrowUp'?-1:1;for(let k=r+d;k>0&&k<40;k+=d){const n=b.querySelector(`input[data-ref="${c}${k}"]`);if(n){n.focus();return}}t.blur()}
   else if(e.key==='Escape'){t.value=curSheet().cells[t.dataset.ref].v;t.blur()}});
  updSheet();
+}
+function fillDown(){
+ const sh=curSheet();if(!sh||sh.done||S.over)return;const ae=document.activeElement;if(ae&&ae.matches('.gt input')){sh.cells[ae.dataset.ref].v=ae.value;ae.blur()}
+ const ref=S.shRef;if(!ref||!sh.cells[ref]){toast('Fill down','Click a cell with a formula first, then press Fill down.',true);return}
+ const col=ref[0],r0=+ref.slice(1),src=sh.cells[ref].v;if(!src){toast('Fill down','That cell is empty.',true);return}
+ let n=0;for(let r=r0+1;r<=sh.R;r++){const c=sh.cells[col+r];if(!c||c.lock)break;const a=sh.cells['A'+r];if(a&&/^total$/i.test(a.v))break;if(c.v!=='')continue;
+  c.v=src.startsWith('=')?src.replace(/([A-Z])(\d+)(?![\d:])/g,(m,cc,rr)=>cc+(+rr+r-r0)):src;n++}
+ refreshVals(sh);updSheet();toast('Fill down',n?`Filled ${n} cell${n>1?'s':''} below ${ref}.`:'No empty cells below to fill.');
 }
 function fbar(ref,raw){const el=wins.sheet&&wins.sheet.el;if(!el)return;$('.fbar span',el).textContent=ref;$('.fbar output',el).textContent=raw}
 function updSheetList(){
@@ -1685,7 +1694,7 @@ function updSheet(){
   if(!c||c.lock)h+=`<td class="lk${c&&c.hdr?' hdr':''}${nm}${res}" data-ref="${ref}" tabindex="-1"${tip}>${esc(c?disp(sh,ref,get(ref)):'')}</td>`;
   else h+=`<td class="${res.trim()}"${tip}><input data-ref="${ref}" class="${nm.trim()}" value="${esc(disp(sh,ref,get(ref)))}" ${d||S.over?'disabled':''} aria-label="Cell ${ref}" autocomplete="off" spellcheck="false"></td>`});h+='</tr>'}
  h+='</tbody></table>';
- el.innerHTML=`<div class="swtool"><b>${esc(sh.title)}</b><span>Assigned ${fmt(sh.at)} · due ${fmt(sh.due)}</span><button class="btn" data-sb ${d||S.over?'disabled':''}>Submit</button></div>
+ el.innerHTML=`<div class="swtool"><b>${esc(sh.title)}</b><span>Assigned ${fmt(sh.at)} · due ${fmt(sh.due)}</span><button class="btn" data-fd2 ${d||S.over?'disabled':''} title="Copy the selected cell's formula into the empty cells below it">⤓ Fill down</button><button class="btn" data-sb ${d||S.over?'disabled':''}>Submit</button></div>
  ${d?`<div class="sres ${d.bad.length?(d.ok?'ok':'bad'):'ok'}">${d.bad.length?esc(d.why):'All cells correct.'}${d.late?' Submitted late (half credit).':''}</div>`:`<div class="instr">${esc(sh.instr)}</div>`}
  <div class="fbar"><span>A1</span><output></output></div>
  <div class="swwork ${sh.src?'':'nosrc'}">${sh.src?`<div class="paper">${sh.src}</div>`:''}<div class="grid sunk">${h}</div></div>`;
@@ -2331,7 +2340,7 @@ function renderHb(b){
  <h3>3. Spotting phishing</h3><ul><li>Real company mail only comes from <b>@${DOM}</b>. Anyone claiming to be a coworker, IT, Payroll or an executive from any other address is phishing, even if the name looks right.</li><li>IT will never ask for your password.</li><li>Nobody will ask you by email to buy gift cards, wire money, pay a fee through a link, or send bank details.</li><li>Outside vendors, customers and job applicants write from their own addresses. That alone is normal.</li></ul>
  <h3>4. Site facts: ${esc(LO().full)}</h3><p>Each office has its own times. These are for your office.</p><ul><li>Outgoing mail pickups: <b>${LO().pick[0]} and ${LO().pick[1]}</b>.</li><li>Overnight courier cutoff: <b>${LO().cut}</b>, at the mailroom desk.</li><li>Meeting rooms: <b>Room A</b> seats up to 6. <b>Room B</b> seats up to 12. The <b>Boardroom</b> seats 20 and needs supervisor approval.</li><li>Visitors sign in at the <b>front desk with a photo ID</b>.</li><li>Lost and found is kept at the <b>front desk</b>.</li><li>Building hours: <b>${LO().open} to ${LO().close}</b>.</li></ul>
  <h3>5. Phone calls</h3><ul><li>If a caller asks for a coworker who shows <b>Available</b> in Groups, transfer the call to them instead of taking a message (section 23).</li><li>Answer before the caller gives up (about 15 rings' worth). Missed calls count against you, but you can <b>call them back</b> from the phone window for half credit.</li><li>Always answer: <b>"Meridian Holdings, [your department]. This is [your name]. How can I help?"</b></li><li>A question this Handbook answers: <b>answer it</b>.</li><li>A caller who needs a department: <b>Transfer</b> to its extension (see Company Directory).</li><li>A caller asking for a specific person: staff are away from their desks. <b>Take a message</b> on a While You Were Out slip with the caller's full name, callback number, who it's for and what it's about.</li><li>A vendor following up on an email: <b>check your inbox</b> before you answer, and tell them the truth.</li><li>IT will never call asking for your password. Refuse, and report the call.</li><li>Don't leave callers waiting. They will hang up.</li></ul>
- <h3>6. Worksheets (SheetWorks)</h3><ul><li>Worksheets are assigned during your shift. Open SheetWorks, fill in the white cells, and press <b>Submit</b> before the due time. Gray cells are locked.</li><li>Type plain numbers (with or without $), or formulas that start with <b>=</b>: <code>=C2*D2</code>, <code>=SUM(E2:E6)</code>. Supported: + − × ÷, parentheses, SUM, AVERAGE, MIN, MAX, COUNT, ROUND.</li><li>Enter or ↓ moves down a column. Escape undoes an edit.</li><li>Every checked cell must be right. One wrong cell gives half credit; more gives none.</li></ul>
+ <h3>6. Worksheets (SheetWorks)</h3><ul><li>Worksheets are assigned during your shift. Open SheetWorks, fill in the white cells, and press <b>Submit</b> before the due time. Gray cells are locked.</li><li>Type plain numbers (with or without $), or formulas that start with <b>=</b>: <code>=C2*D2</code>, <code>=SUM(E2:E6)</code>. Supported: + − × ÷, parentheses, SUM, AVERAGE, MIN, MAX, COUNT, ROUND.</li><li><b>⤓ Fill down:</b> click a cell with a formula, then press Fill down to copy it into the empty cells below. Row numbers adjust automatically (=C2*D2 becomes =C3*D3, and so on).</li><li>Enter or ↓ moves down a column. Escape undoes an edit.</li><li>Every checked cell must be right. One wrong cell gives half credit; more gives none.</li></ul>
  <h3>7. Filing (File Cabinet)</h3><ul><li>New scans land in <b>Scans to file</b>. Drag each one onto its folder, or select it and use Move to. A batch is graded when its last scan is filed.</li><li><b>Invoices</b> (bills we owe) go to Accounts Payable \ Invoices 2026, by the quarter of the invoice date: Q1 Jan–Mar, Q2 Apr–Jun, Q3 Jul–Sep, Q4 Oct–Dec.</li><li>Store receipts marked <b>paid</b> go to Accounts Payable \ Receipts.</li><li>Carrier <b>shipment</b> receipts go to Mailroom \ Shipping Records.</li><li>Resumes and job applications go to HR \ Applications. Time-off forms go to HR \ Time Off.</li><li><b>Nondisclosure</b> agreements go to Legal \ NDAs. All other agreements go to Legal \ Contracts.</li><li>Facilities work orders go to Facilities \ Work Orders.</li></ul>
  <h3>8. Scheduling (Day Planner)</h3><ul><li>Book every request: select it, then click its start time in a room column. Click again elsewhere to move it.</li><li>Use the <b>smallest room that fits</b> the group: Room A seats 6, Room B 12, Boardroom 20. Bookings you make are pre-approved.</li><li>No overlaps with existing room bookings, or with anyone's commitments in the gray people columns.</li><li>Stay inside the requested time. Meetings must end by 5:00 PM.</li><li>One problem gives half credit; more gives none.</li></ul>
  <h3>9. Approvals</h3><p>Approve a form only if it passes every rule. Otherwise reject it with the reason.</p><ul><li><b>Expense reports:</b> any line over $25 needs a receipt (mileage doesn't). Meals max $40 per line. Mileage is paid at $0.65 per mile. The total must equal the sum of the lines. Needs employee and manager signatures.</li><li><b>Time off:</b> the first day off must be at least 14 days after today's date. Days requested can't exceed the current balance. Needs the employee's signature.</li><li><b>Purchase requests:</b> anything over $1,000 needs the supervisor's signature. Approved vendors only: Acme Print Co., Northwind Supply, Keystone Office Furniture. Needs the requester's signature.</li></ul>
@@ -2859,7 +2868,7 @@ function startDay(){
  const rk=save.rank;
  S={min:0,running:false,over:false,mails:[],sched:f('mail')<0?[]:makeSched((f('mail')?1:1.35)/dt0.mail),dt:dt0,seq:0,sel:null,comp:null,folder:'inbox',stat:'Ready.',
   calls:[],csched:f('call')<0?[]:makeCallSched((f('call')?.7:1)/dt0.call),cseq:0,call:null,
-  sheets:[],ssched:f('sheet')<0?[]:spread((f('sheet')?3:2)+Math.floor(rk/2),30,420),shSel:null,skinds:[],
+  sheets:[],ssched:f('sheet')<0?[]:spread((f('sheet')?2:1)+Math.floor(rk/3),30,420),shSel:null,skinds:[],
   fbat:[],fbn:0,fsched:f('file')<0?[]:spread((f('file')?2:1)+(rk>=3?1:0),60,380),fSel:'scan',fFile:null,
   cals:[],calsched:f('cal')<0?[]:spread((f('cal')?2:1)+(rk>=3?1:0),80,360),calSel:null,rqSel:0,
   docs:[],dsched:f('doc')<0?[]:spread((f('doc')?5:3)+Math.floor(rk/2),30,400),dSel:null,q:Object.fromEntries(Object.keys(QAPPS).map(k=>[k,[]])),qs:{},qsched:Object.fromEntries(Object.keys(QAPPS).map(k=>[k,f(k)<0?[]:spread((k==='incident'?(f(k)?3:2):(f(k)?5:3)+Math.floor(rk/2))*((dt0.boost||{})[k]||1),25,410)])),safes:[],safesched:f('safety')<0?[]:spread((f('safety')?5:3)+Math.floor(rk/2),25,410),sfSel:null,tSel:null,quiz:null};
@@ -2950,8 +2959,9 @@ function ceoEnding(after){
  d.addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b)return;d.remove();if(b.dataset.e==='ngp'){const ppn=ppFor(pension());meta.pp=(meta.pp||0)+ppn;endCareer('Became CEO');meta.ngp=(meta.ngp||0)+1;checkAch();save=fresh(save.name);persist();closeAll();S=null;showLogin()}else after()});
 }
 function pension(){const avg=save.hist.length?save.hist.reduce((a,h)=>a+h.pct,0)/save.hist.length:0;return Math.round(((save.earned||0)*.3+(save.rank+1)*600+save.tDays*25)*(avg/100))}
-const VERSION='1.3.11';
+const VERSION='1.3.12';
 const NEWS=[
+ ['1.3.12','Dec 14, 2026',['Easier, faster worksheets: new <b>⤓ Fill down</b> button in SheetWorks; Postage logs have 3–4 rows with the first one filled in as an example; Package logs have 3–4 slips, shorter tracking numbers and the carrier pre-filled; invoices have 5 lines with 1–2 mistakes; every worksheet gets about 20 more minutes; and fewer worksheets arrive per shift.']],
  ['1.3.11','Dec 14, 2026',['Rebalanced the <b>Coworker went home sick</b> event: it now passes you 2 emails and 1 call (was 3 and 2) spread over a few hours, gives everything due in that window (including work you already had) 25 extra minutes, holds back Groups questions, and never lands on an already-busy day (Monday rush, Short-staffed, Month-end close, Deadline day) or late in the shift.']],
  ['1.3.10','Dec 14, 2026',['While writing a reply or forward, a <b>✉ Send</b> and Cancel button now sit at the top of the email toolbar, so you never have to scroll to find them.']],
  ['1.3.9','Dec 14, 2026',['During a Training quiz, all other work is locked: other windows, the phone, icons and the taskbar can\'t be used until you submit (or close Training).']],
