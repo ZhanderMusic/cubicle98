@@ -209,7 +209,7 @@ body.hh #calPop{bottom:52px;left:4px;right:4px;width:auto}body.hh .cweek{grid-te
 .done.part{background:#fff6dd;border-color:#c9a23a}
 .tyfb{margin:4px 0;padding-left:4px;list-style:none}.tyfb li.ok{color:#1d6b2c}.tyfb li.no{color:#a01e1e}.tyfb li.pt{color:#8a6100}
 .tymail{background:#fff;padding:8px 10px;display:grid;gap:6px;font-family:Tahoma,Verdana,sans-serif;font-size:14px}.tyfix{color:#444;user-select:none}
-#tyb{width:100%;box-sizing:border-box;min-height:84px;resize:vertical;font:inherit;border:1px solid #7f9db9;padding:6px;background:#fffff4}
+#tyb{width:100%;box-sizing:border-box;min-height:84px;resize:vertical;font:inherit;padding:6px}
 .mstat{display:flex;gap:3px;margin-top:3px;flex:none}
 .mstat span{flex:1;padding:2px 6px;border:1px solid;border-color:var(--d) #fff #fff var(--d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mstat span+span{flex:0 1 auto}
@@ -262,7 +262,7 @@ body.hh #calPop{bottom:52px;left:4px;right:4px;width:auto}body.hh .cweek{grid-te
 .slip{background:#ffd6e0;border:1px solid #c27b8e;padding:10px 12px;display:grid;gap:6px}
 .slip h4{margin:0;font:700 16px/1.1 Tahoma,sans-serif;color:#8a1538}
 .slip label{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;gap:8px}
-.slip input,.slip select{height:30px;font-size:16px;padding:2px 6px;background:#fff;border:1px solid #8a5a66}
+.slip input,.slip select{height:30px;font-size:16px;padding:2px 6px;background:#fff}
 .slip .btn{justify-self:start}
 .cres{padding:8px 10px;border:1px solid;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .cres.ok{background:#e8f6ea;border-color:#5aa36a}.cres.bad{background:#fbe9e7;border-color:#c66}
@@ -558,6 +558,16 @@ body.hh .swtool>span{display:none}
 body.hh .dp-rq{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}body.hh .rq{flex:0 0 250px}
 body.hh .swmain .instr{font-size:14px;padding:4px 8px}
 body.hh .ftool>span:first-child{display:none}
+
+/* themed text fields */
+input:is(:not([type]),[type=text],[type=password],[type=number],[type=search],[type=email],[type=tel]),textarea{background:#fff;color:#000;border:2px solid;border-color:var(--d,#808080) #fff #fff var(--d,#808080);box-shadow:inset 1px 1px var(--k,#0a0a0a),inset -1px -1px #dfdfdf;border-radius:0;outline:none;font-family:Tahoma,Verdana,sans-serif;caret-color:var(--hl);accent-color:var(--hl)}
+input:is(:not([type]),[type=text],[type=password],[type=number],[type=search],[type=email],[type=tel]):focus,textarea:focus{box-shadow:inset 1px 1px var(--k,#0a0a0a),inset -1px -1px #dfdfdf,0 0 0 1px var(--hl);background:color-mix(in srgb,var(--hl2) 10%,#fff)}
+input:disabled,textarea:disabled{background:#ececec;color:#6d6d6d}
+input::placeholder,textarea::placeholder{color:#8c8c8c;font-style:italic}
+::selection{background:var(--hl);color:#fff}
+input[type=checkbox],input[type=radio]{accent-color:var(--hl)}
+.gt input{border:0;box-shadow:none;background:#fff}.gt input:focus{box-shadow:none;background:color-mix(in srgb,var(--hl2) 18%,#fff)}
+.slip textarea{min-height:56px;resize:vertical;font-size:15px;padding:4px 6px}
 </style>
 
 <script>
@@ -1069,7 +1079,7 @@ const SPD={relaxed:1125,normal:750,fast:500};(function loop(){tick();setTimeout(
 /* ---------- typed email replies ---------- */
 const TY_STOP=new Set('the a an and or to of in on at for it its is are be been will we you your our they their them i my me so then this that these with by from as just please thanks thank hi hello there here would should could have has was were if any all also let know us up out get got about into than very really sure okay ok well hey dear regards sincerely best cheers what which when where who how there\'s it\'s that\'s'.split(' '));
 const TY_NUMW={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,hundred:100};
-const TY_PHR=[[/\bmoney back\b|\breimburs\w*/g,'refund'],[/\bsign(ed|s)?[- ]off( on)?\b|\bok(ay)?'?d\b|\bgreen[- ]?light\w*|\bapprov\w*/g,'approv'],[/\bfront desk\b|\breception(ist)?\b|\bsecurity desk\b/g,'frontdesk'],[/\bphoto id\b|\bdriver'?s licen[sc]e\b|\bidentification\b/g,'id'],[/\bstore credit\b/g,'storecredit'],[/\blost and found\b|\blost & found\b/g,'lostfound'],[/\bnew one\b/g,'replacement'],[/\bboss\b/g,'manager'],[/\bcan ?not\b|\bcan'?t\b|\bunable\b|\bwon'?t\b|\bdon'?t\b|\bdoesn'?t\b|\bisn'?t\b|\baren'?t\b|\bnot\b|\bnever\b|\bno\b|\bnope\b/g,' NEG '],[/\byes\b|\byep\b|\byeah\b|\babsolutely\b|\bof course\b|\bdefinitely\b/g,' YES '],[/\bmidnight\b/g,'12:00'],[/\bnoon\b|\bmidday\b/g,'12:00'],[/\btues?\b/g,'tuesday'],[/\bfri\b/g,'friday'],[/\bmon\b/g,'monday'],[/\bweds?\b/g,'wednesday'],[/\bthurs?\b/g,'thursday']];
+const TY_PHR=[[/\bmoney back\b|\breimburs\w*/g,'refund'],[/\bsign(ed|s)?[- ]off( on)?\b|\bok(ay)?'?d\b|\bgreen[- ]?light\w*|\bapprov\w*/g,'approv'],[/\bfront desk\b|\breception(ist)?\b|\bsecurity desk\b/g,'frontdesk'],[/\bphoto id\b|\bdriver'?s licen[sc]e\b|\bidentification\b/g,'id'],[/\bstore credit\b/g,'storecredit'],[/\blost and found\b|\blost & found\b/g,'lostfound'],[/\bnew one\b/g,'replacement'],[/\bboss\b/g,'manager'],[/\bbill(ing|s)?\b/g,'invoice'],[/\bcan ?not\b|\bcan'?t\b|\bunable\b|\bwon'?t\b|\bdon'?t\b|\bdoesn'?t\b|\bisn'?t\b|\baren'?t\b|\bnot\b|\bnever\b|\bno\b|\bnope\b/g,' NEG '],[/\byes\b|\byep\b|\byeah\b|\babsolutely\b|\bof course\b|\bdefinitely\b/g,' YES '],[/\bmidnight\b/g,'12:00'],[/\bnoon\b|\bmidday\b/g,'12:00'],[/\btues?\b/g,'tuesday'],[/\bfri\b/g,'friday'],[/\bmon\b/g,'monday'],[/\bweds?\b/g,'wednesday'],[/\bthurs?\b/g,'thursday']];
 function tyNorm(txt){
  let t=' '+String(txt).toLowerCase().replace(/[‘’]/g,"'").replace(/[–—]/g,' to ')+' ';
  t=t.replace(/\b(half|quarter) past (\w+)/g,(_,q,h)=>`${TY_NUMW[h]??h}:${q==='half'?'30':'15'}`);
@@ -1078,7 +1088,7 @@ function tyNorm(txt){
  t=t.replace(/(\d)\.(\d)/g,'$1d$2');t=t.replace(/\$\s?([\d,]+(\.\d+)?)\s?k\b/g,(_,n)=>String(parseFloat(n.replace(/,/g,''))*1000)).replace(/\$\s?([\d,]+)(\.\d+)?/g,(_,n)=>n.replace(/,/g,'')).replace(/(\d),(\d{3})/g,'$1$2');
  t=t.replace(/\b(\d{1,2})(?::(\d\d))?\s*(a\.?m\.?|p\.?m\.?|o'?clock)(?=\W)/g,(_,h,m)=>`${+h}:${m||'00'}`).replace(/\b0?(\d{1,2}):(\d\d)\b/g,(_,h,m)=>`${+h}:${m}`);
  TY_PHR.forEach(([re,r])=>t=t.replace(re,' '+r+' '));
- return t.split(/[^a-z0-9:A-Z]+/).filter(Boolean).map(w=>{if(/^(NEG|YES)$/.test(w)||/\d/.test(w))return w;w=w.replace(/'s$/,'');if(w.length>5)w=w.replace(/(ing|ed|es|al|ly|s)$/,'');else if(w.length>3)w=w.replace(/s$/,'');return w}).filter(w=>!TY_STOP.has(w)&&w.length>0&&!/^[a-z]$/.test(w));
+ return t.split(/[^a-z0-9:A-Z]+/).filter(Boolean).map(w=>{if(/^(NEG|YES)$/.test(w)||/\d/.test(w))return w;w=w.replace(/'s$/,'').replace(/ies$/,'y');if(w.length>5)w=w.replace(/(ing|ed|es|al|ly|s)$/,'');else if(w.length>3)w=w.replace(/s$/,'');return w}).filter(w=>!TY_STOP.has(w)&&w.length>0&&!/^[a-z]$/.test(w));
 }
 const isNum=w=>/\d/.test(w);
 const tyHas=(T,k)=>T.has(k)||(/^\d+:00$/.test(k)&&T.has(k.split(':')[0]));
@@ -1109,6 +1119,15 @@ function gradeTyped(m,text){
 const tyFix=r=>(r.fb=r.fb.map(x=>x.replace(/(\d)d(\d)/g,'$1.$2')),r);
 const typedOn=()=>{const v=meta.set.typed||'rank';return v==='always'||(v==='rank'&&(save.rank>=2||save.dept==='hq'))};
 
+function gradeReason(want,text){
+ const K=tyNorm(want),T=new Set(tyNorm(text)),Kn=K.filter(isNum),Kc=K.filter(w=>!isNum(w)),got=Kc.filter(w=>T.has(w)),gotN=Kn.filter(w=>tyHas(T,w)),others=REASONS.filter(r=>r!==want).flatMap(r=>tyNorm(r)).filter(w=>!K.includes(w)),wrong=others.filter(w=>T.has(w));
+ const frac=(got.length+gotN.length)/Math.max(1,K.length),fb=[];
+ if(!String(text).trim())return{res:'wrong',fb:['✗ The reason was left blank.']};
+ if(wrong.length>got.length)return{res:'wrong',fb:[`✗ That's not what the caller said. They were calling about ${want}.`]};
+ if(frac>=.5)return{res:'ok',fb:['✓ Reason captured.']};
+ if(frac>0)return{res:'part',fb:[`~ Close, but vague. They were calling about ${want}.`]};
+ return{res:'wrong',fb:[`✗ That's not what the caller said. They were calling about ${want}.`]};
+}
 const LABEL={reply:'Replied',fwd:'Forwarded',arch:'Archived',del:'Deleted',phish:'Reported as phishing'};
 const cur=()=>S&&S.mails.find(m=>m.id===S.sel);
 function act(m,a){
@@ -1283,12 +1302,12 @@ function takeMsg(){if(D2){lsend({t:'call',a:'msg'});return}
 }
 function hangup(){if(D2){lsend({t:'call',a:'hang'});return}const c=S.call;if(!c||!['greet','talk','slip','wait'].includes(c.phase))return;c.log.push({w:'s',t:'You hung up.'});if(c.kind==='vish'&&c.phase==='talk')finish(true,'',false,null,true);else finish(false,'You hung up on a caller.',false,null,true)}
 function saveSlip(f0){
- const el=wins.call&&wins.call.el,f=f0||{for:$('#sFor',el).value,name:$('#sName',el).value,phone:$('#sPh',el).value,re:$('#sRe',el).value};
+ const el=wins.call&&wins.call.el,f=f0||{for:$('#sFor',el).value,name:$('#sName',el).value,phone:$('#sPh',el).value,re:$('#sRe',el).value,typed:$('#sRe',el).tagName==='TEXTAREA'};
  if(D2){lsend({t:'call',a:'slip',f});return}
  const c=S.call,w=c.want.slip,n=s=>s.toLowerCase().replace(/\s+/g,' ').trim(),dg=s=>s.replace(/\D/g,'');
- const bad=[];if(f.for!==w.for)bad.push('who it was for');if(n(f.name)!==n(w.name))bad.push('caller name');if(dg(f.phone)!==dg(w.phone))bad.push('phone number');if(f.re!==w.re)bad.push('what it was about');
+ const bad=[];if(f.for!==w.for)bad.push('who it was for');if(n(f.name)!==n(w.name))bad.push('caller name');if(dg(f.phone)!==dg(w.phone))bad.push('phone number');let rg=null;if(f.typed){rg=gradeReason(w.re,f.re);if(rg.res==='wrong')bad.push('reason for the call');else if(rg.res==='part')bad.push('reason for the call (partly right)')}else if(f.re!==w.re)bad.push('what it was about');
  you(c,"Got it. I'll make sure they get the message.");
- const fix=`The slip should read: for ${STAFF.find(s=>s.k===w.for).n}, from ${w.name}, ${w.phone}, about ${w.re}.`;
+ const fix=`The slip should read: for ${STAFF.find(s=>s.k===w.for).n}, from ${w.name}, ${w.phone}, about ${w.re}.`+(rg&&rg.res!=='ok'?' Reason feedback: '+rg.fb.filter(x=>x[0]!=='✓').join(' '):'');
  if(!bad.length)finish(true,'');else if(bad.length===1)finish(true,`Message slip had a mistake in the ${bad[0]}. ${fix}`,false,5);else finish(false,`Message slip had mistakes in: ${bad.join(', ')}. ${fix}`);
 }
 function finish(ok,why,sev,pts,silentClose){
@@ -1328,7 +1347,7 @@ function updCall(){
  let ctl='';
  if(c.phase==='greet')ctl=`<div class="copts"><small>How do you answer?</small>${c.gopts.map((g,i)=>`<button class="btn opt" data-o="${i}">${i+1}. ${esc(g.t)}</button>`).join('')}</div>`;
  else if(c.phase==='talk')ctl=`<div class="copts"><small>Say:</small>${c.opts.map((o,i)=>`<button class="btn opt" data-o="${i}">${i+1}. ${esc(o)}</button>`).join('')}</div><div class="ctools"><select id="xto" class="sunk" aria-label="Transfer to"><option value="">Transfer to…</option>${Object.entries(DIRS).sort((a,b)=>meta.own.speed?(meta.xfer[b[0]]||0)-(meta.xfer[a[0]]||0):0).map(([k,v],i)=>`<option value="${k}">${meta.own.speed&&i<3&&meta.xfer[k]?'★ ':''}${v.ext}: ${esc(v.name)}</option>`).join('')}</select><button class="btn" data-c="xfer">Transfer</button><button class="btn" data-c="msg">Take a message</button><button class="btn" data-c="hang">Hang up</button></div>`;
- else if(c.phase==='slip')ctl=`<form class="slip"><h4>While You Were Out</h4><label>For <select id="sFor"><option value="">Choose…</option>${STAFF.map(s=>`<option value="${s.k}">${s.n}</option>`).join('')}</select></label><label>From <input id="sName" placeholder="Caller's full name" autocomplete="off"></label><label>Phone <input id="sPh" placeholder="555-0100" autocomplete="off"></label><label>About <select id="sRe"><option value="">Choose…</option>${REASONS.map(r=>`<option value="${esc(r)}">${esc(r[0].toUpperCase()+r.slice(1))}</option>`).join('')}</select></label><button class="btn">Save message</button></form>`;
+ else if(c.phase==='slip')ctl=`<form class="slip"><h4>While You Were Out</h4><label>For <select id="sFor"><option value="">Choose…</option>${STAFF.map(s=>`<option value="${s.k}">${s.n}</option>`).join('')}</select></label><label>From <input id="sName" placeholder="Caller's full name" autocomplete="off"></label><label>Phone <input id="sPh" placeholder="555-0100" autocomplete="off"></label>${typedOn()?'<label style="align-items:start">Reason <textarea id="sRe" rows="2" placeholder="Why are they calling? Write it in your own words." autocomplete="off"></textarea></label>':`<label>About <select id="sRe"><option value="">Choose…</option>${REASONS.map(r=>`<option value="${esc(r)}">${esc(r[0].toUpperCase()+r.slice(1))}</option>`).join('')}</select></label>`}<button class="btn">Save message</button></form>`;
  else if(c.phase==='ended'){const r=c.res||{};ctl=`<div class="cres ${r.ok?'ok':'bad'}"><span>${r.missed?'Missed call.':r.ok?(r.why?'Handled, with a note.':'Call handled well.'):'Call handled incorrectly.'}</span><button class="btn" data-c="close">Close</button></div>`}
  else ctl='<div class="copts"><small>Listening…</small></div>';
  el.innerHTML=`<div class="chead"><div><b>${esc(c.cn)}</b><br>${esc(c.cid)}</div><div>${st}</div></div>${act?`<div class="pat"><span>Caller patience</span><div class="bar sunk"><i id="patI"></i></div></div>`:''}<div class="clog sunk">${c.log.map(l=>`<p class="l${l.w}">${esc(l.t)}</p>`).join('')}${c.typing?'<p class="lc typing">…</p>':''}</div>${ctl}`;
@@ -2369,7 +2388,7 @@ $('#calPop').addEventListener('click',e=>{e.stopPropagation();if(e.target.closes
 document.addEventListener('keydown',e=>{
  if(S&&S.running&&(e.ctrlKey||e.metaKey)&&e.key==='Enter'&&e.target.id==='tyb'){e.preventDefault();doAct('send');return}
  if(!S||S.over||!S.running||!$('#modal').hidden||e.ctrlKey||e.metaKey||e.altKey)return;
- if(activeId==='call'&&wins.call){if(/^[1-3]$/.test(e.key)&&!e.target.matches('input,select,.rsb')){const b=wins.call.el.querySelector(`[data-o="${+e.key-1}"]`);if(b)b.click()}return}
+ if(activeId==='call'&&wins.call){if(/^[1-3]$/.test(e.key)&&!e.target.matches('input,select,textarea,.rsb')){const b=wins.call.el.querySelector(`[data-o="${+e.key-1}"]`);if(b)b.click()}return}
  if(D2){if(wins[activeId]&&wins[activeId].remote&&!e.target.closest('.wbody[data-remote]')&&!e.target.matches('input,select,textarea,.rsb'))lsend({t:'wev',id:activeId,ev:'key',key:e.key,path:null});return}
  if(activeId!=='mail')return;
  if(e.target.matches('textarea')){if(e.key==='Escape')doAct('cancel');return}
