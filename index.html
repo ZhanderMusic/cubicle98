@@ -2806,7 +2806,7 @@ function dial(num){
  say(c,c.lines,()=>{c.phase='talk';c.wait=c.max=Math.max(12,25-3*save.rank)+PAT()});
 }
 function cbFinished(c){const cb=S.cbs.find(x=>x.id===c.cbTask);if(!cb||cb.done)return;const late=S.min>cb.due;let pts=c.res.pts;if(late&&pts>0)pts=Math.floor(pts/2);cb.done={ok:c.res.ok,pts,late,why:c.res.why};
- if(cb.mail){const m=S.mails.find(x=>x.id===cb.mail);if(m&&!m.done){m.done={a:{t:'cb'},ok:c.res.ok,late,pts,sev:false};m.read=true;updMail()}}
+ if(cb.mail){const m=S.mails.find(x=>x.id===cb.mail);if(m&&!m.done){m.done={a:{t:'cb'},ok:c.res.ok,late,pts,sev:false};m.read=true;const said=c.log.filter(x=>x.w==='y').map(x=>x.t);(S.sent||(S.sent=[])).push({id:m.id,at:S.min,t:'cb',to:cb.name,toM:cb.num,subj:'📞 Call-back: '+cb.name,body:`Phone call to ${cb.name}${cb.co?' ('+cb.co+')':''} at ${cb.num}.\n\nThey asked: ${cb.body}\n\nYou said: ${said.slice(1).join(' ')||'(no answer)'}\n\nResult: ${c.res.ok?'Handled':'Handled incorrectly'}${c.res.why?'. '+c.res.why:''}`});updMail()}}
  S.chats.filter(x=>x.cb===cb.id).forEach(x=>{x.done={...cb.done};gPush(x.k,'sys',`${cb.done.ok?'✓':'✗'} Called ${cb.name} back · ${pts}/10${late?' (late)':''}`)});updGroups();updTray()}
 /* UI */
 function openGroups(k){openWin('groups');if(k)S.gSel=k;updGroups()}
@@ -2938,8 +2938,9 @@ function ceoEnding(after){
  d.addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b)return;d.remove();if(b.dataset.e==='ngp'){const ppn=ppFor(pension());meta.pp=(meta.pp||0)+ppn;endCareer('Became CEO');meta.ngp=(meta.ngp||0)+1;checkAch();save=fresh(save.name);persist();closeAll();S=null;showLogin()}else after()});
 }
 function pension(){const avg=save.hist.length?save.hist.reduce((a,h)=>a+h.pct,0)/save.hist.length:0;return Math.round(((save.earned||0)*.3+(save.rank+1)*600+save.tDays*25)*(avg/100))}
-const VERSION='1.3.4';
+const VERSION='1.3.5';
 const NEWS=[
+ ['1.3.5','Dec 14, 2026',['Call-backs you were asked to make by email now show up in your Sent folder, with what they asked, what you said and your grade.']],
  ['1.3.4','Dec 14, 2026',['Fixed: the Careers app stopped opening after the Pension Fund update.']],
  ['1.3.3','Dec 14, 2026',['The shift clock now <b>pauses during Training quizzes</b>: no new work, no ringing phones and no deadlines ticking until you submit (or close Training).','Taking a message is judged by the person\'s Groups status at the moment you click Take a message, so a status change while you fill in the slip never costs you points.']],
  ['1.3.2','Dec 14, 2026',['Written warnings now expire: each one is removed from your record 1 week (5 workdays) after you got it, and you\'re notified when it happens.','The phone\'s transfer list no longer shows people\'s status. Check Groups to see who\'s Available.','Calling someone back now uses the phone window you already have open (including on Display 2) instead of opening another one.','The phone window always has the same Dial box and call-back list, on Display 1 and Display 2.']],
