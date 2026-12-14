@@ -1004,15 +1004,17 @@ const DTYPE={
  quiet:{n:'Quiet Friday',ic:'☕',d:'Half the office is out early. Lighter workload and 15 extra minutes on every deadline.',mail:.75,call:.75,other:.75,due:15,bonus:0},
  close:{n:'Month-end close',ic:'📊',d:'Every team is closing out the month: 50% more worksheets, forms and queue work. +10% pay.',mail:1,call:1,other:1.5,due:0,bonus:.1},
  short:{n:'Short-staffed',ic:'🤒',d:'A flu is going around. You cover for coworkers: 25% more email, 40% more calls. +10% pay.',mail:1.25,call:1.4,other:1,due:0,bonus:.1},
+ patch:{n:'Patch Tuesday',ic:'🩹',d:'Monthly security updates roll out: 80% more code audits and IT tickets, 30% more security alerts. +10% pay.',mail:1,call:1,other:1,due:0,bonus:.1,boost:{vuln:1.8,ticket:1.8,siem:1.3}},
  crunch:{n:'Deadline day',ic:'⏰',d:'A big client deliverable is due. Every deadline is 10 minutes tighter. +15% pay.',mail:1,call:1,other:1.1,due:-10,bonus:.15},
 };
 function planWeek(){
  const st=wkStart(),days=[Math.random()<.6?'rush':'reg','reg','reg','reg',Math.random()<.5?'quiet':'reg'],mid=shuffle(['close','short','crunch']);
  [1,2,3].forEach(i=>{if(Math.random()<.4&&mid.length)days[i]=mid.pop()});
+ {const d=gdate(st+1).getDate();if(d>=8&&d<=14)days[1]='patch'}
  save.week={n:weekNo(st),start:st,days:days.map(t=>({t,ev:[]}))};save.wk={pay:0,xp:0,ok:0,total:0,grades:[],promo:null,ev:0};
 }
 const todayP=()=>{if(!save.week||save.week.start!==wkStart())planWeek();return save.week.days[(save.day-1)%5]};
-const DT=()=>DTYPE[todayP().t]||DTYPE.reg;
+const DT=()=>{const d=DTYPE[todayP().t]||DTYPE.reg;return d===DTYPE.patch&&!['vuln','ticket','siem'].some(t=>has(t))?DTYPE.reg:d};
 const rushF=t=>t<90?.75:t>=180&&t<240?1.5:t>=240&&t<330?.85:1;
 /* mid-shift events: when(): available? start(): do it */
 const EVENTS=[
@@ -1023,6 +1025,11 @@ const EVENTS=[
  {k:'drill',n:'Fire drill',when:()=>S.min<400,start(){const p=20;S.freeze=(S.freeze||0)+p;if(has('incident'))setTimeout(()=>S&&!S.over&&qNew('incident'),50);return`Everyone outside! The clock stops for ${p} seconds while the building is evacuated.${has('incident')?' Incident Command has a new response to run.':''}`}},
  {k:'donut',n:'Donuts in the break room',when:()=>true,start(){S.freeze=(S.freeze||0)+15;return'Someone brought donuts. The clock pauses for 15 seconds: enjoy.'}},
  {k:'sick',n:'Coworker went home sick',when:()=>has('mail')||has('call'),start(){if(has('mail'))for(let i=0;i<3;i++)S.sched.push(S.min+ri(5,100));S.sched.sort((a,b)=>a-b);if(has('call'))for(let i=0;i<2;i++)S.csched.push({t:S.min+ri(10,110)});S.csched.sort((a,b)=>a.t-b.t);return'A coworker went home sick. Their email and calls are coming to you for the next couple of hours.'}},
+ {k:'ransom',n:'Ransomware outbreak',when:()=>has('siem'),start(){for(let i=0;i<3;i++){qNew('siem');const t=S.q.siem.at(-1);t.due=S.min+35;t.title='URGENT: '+t.title}return'Ransomware is spreading on the 3rd floor. Three urgent alert batches just hit the Threat Console, due in 35 minutes.'}},
+ {k:'zeroday',n:'Zero-day alert',when:()=>has('vuln'),start(){qNew('vuln');const t=S.q.vuln.at(-1);t.due=S.min+30;t.xp2=true;t.title='ZERO-DAY: '+t.title;return`A zero-day exploit is in the wild. Review the emergency patch in Code Audit by ${fmt(S.min+30)}: a correct review is worth double.`}},
+ {k:'phwave',n:'Phishing wave',when:()=>has('siem')&&has('mail'),start(){for(let i=0;i<3;i++)spawn(genPhish());qNew('siem');updMail();updTray();return'A phishing campaign is hitting the company. Report the fakes in your inbox, and check the Threat Console for who clicked.'}},
+ {k:'redteam',n:'Red team exercise',when:()=>has('siem'),start(){S.redteam=true;return'The red team is running a secret test today. One of the next alert batches has a planted attack line: catch it for +50 XP.'}},
+ {k:'leak',n:'Leaked credentials',when:()=>has('cipher'),start(){S.forceCipher=['hash','pw'];qNew('cipher');qNew('cipher');S.q.cipher.slice(-2).forEach(t=>{t.due=S.min+40;t.title='URGENT: '+t.title});return'A dump of Meridian passwords was posted online. Two urgent CryptoLab jobs: identify the hashes and audit the exposed passwords.'}},
  {k:'vip',n:'Executive walkthrough',when:()=>true,start(){return'The regional director is walking the floor today. Finish the shift with a B or better for a +100 XP bonus.'}},
 ];
 const UPDALL=()=>{try{updFiles();Object.values(UPD).forEach(f=>f&&f());updSheetList()}catch(e){}};
@@ -1037,7 +1044,7 @@ function eventTick(){
 function calRender(){
  const el=$('#calPop');if(!el||el.hidden||!save||!save.started)return;
  const st=wkStart(),w=save.week&&save.week.start===st?save.week:null,ti=(save.day-1)%5,inShift=S&&!S.over;
- const cell=(i)=>{const d=st+i,dt=w?DTYPE[w.days[i].t]:DTYPE.reg,h=save.hist.find(x=>x.d===d),ev=w?w.days[i].ev:[],cur=d===save.day;
+ const cell=(i)=>{const d=st+i,dt=w?((x=>x===DTYPE.patch&&!['vuln','ticket','siem'].some(t=>has(t))?DTYPE.reg:x)(DTYPE[w.days[i].t])):DTYPE.reg,h=save.hist.find(x=>x.d===d),ev=w?w.days[i].ev:[],cur=d===save.day;
   return`<div class="cday ${cur?'now':''} ${h?'past':''}"><div class="cdh"><b>${DAYS[i].slice(0,3)}</b><small>${gdate(d).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</small></div><div class="cdt" title="${esc(dt.d)}">${dt.ic} ${dt.n}</div>${h?`<div class="cgr cg${h.g}">Grade ${h.g} <small>${h.pct}%</small></div>`:cur?`<div class="cgr cnow">${inShift?'Today':'Up next'}</div>`:''}${ev.map(e=>`<div class="cev">⚡ ${esc(e.n)} <small>${fmt(e.t)}</small></div>`).join('')}</div>`};
  const wk=save.wk||{},dt=DT();
  el.innerHTML=`<div class="calh"><b>Week ${weekNo()}</b><span>${gdate(st).toLocaleDateString('en-US',{month:'short',day:'numeric'})} – ${gdate(st+4).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</span><button class="btn" data-cx aria-label="Close">×</button></div>
@@ -1833,7 +1840,7 @@ function qRender(key){return b=>{
   if(sp.click&&sp.click(e,t,b))return;
   if(e.target.closest('[data-qsub]')){const r=sp.grade(t,b,e.target.closest('[data-qsub]').dataset.qsub);if(r)qDone(key,t,r)}});
  qUpd(key)}}
-function qDone(key,t,{bad,why}){const late=S.min>t.due;t.done={ok:bad<=1,bad,pts:taskScore(bad,late),late,why};if(bad>1){snd('err');toast(`Notice: ${QAPPS[key].app}`,why,true)}else if(bad){toast('Notice',why,true)}else snd('start');const nx=S.q[key].find(x=>!x.done);if(nx)S.qs[key]=nx.id;qUpd(key)}
+function qDone(key,t,{bad,why}){const late=S.min>t.due;t.done={ok:bad<=1,bad,pts:taskScore(bad,late)*(t.xp2&&!bad?2:1),late,why};if(t.rt!=null&&t.pick){const i=t.lines.findIndex(l=>l.rt);if(i>=0&&t.pick[i]){S.rtCaught=true;toast('Red team test caught','You spotted the planted attack: +50 XP at the end of the shift.')}}if(bad>1){snd('err');toast(`Notice: ${QAPPS[key].app}`,why,true)}else if(bad){toast('Notice',why,true)}else snd('start');const nx=S.q[key].find(x=>!x.done);if(nx)S.qs[key]=nx.id;qUpd(key)}
 function qUpd(key){
  const sp=QAPPS[key],w=wins[sp.win]&&wins[sp.win].el;if(!w||!S||!S.q)return;
  $('.swlist',w).innerHTML=taskList(S.q[key],S.qs[key],'data-qs',sp.ic);
@@ -1926,7 +1933,8 @@ const SIEM_OK=[()=>`${TM(ri(8,17),ri(0,59))} AUTH  LOGIN OK      user=${UU()} sr
 const SIEM_BAD=[[()=>`${TM(ri(0,5),ri(0,59))} AUTH  LOGIN FAIL    user=admin src=${IPX()} (attempt ${ri(25,90)})`,'Brute-force login attempts'],[()=>{const u=UU();return`${TM(ri(9,16),ri(0,59))} AUTH  LOGIN OK      user=${u} src=${IPX()} (${R(['Lagos','Minsk','São Paulo','Jakarta'])}): same user logged in from Chicago ${ri(8,25)} min ago`},'Impossible travel'],[()=>`${TM(ri(1,4),ri(0,59))} FILE  UPLOAD ${ri(2,9)}.${ri(1,9)} GB user=${UU()} dest=${R(['filedrop.io','megashare.cc','anon-up.net'])}`,'Large upload to an outside site at night'],[()=>`${TM(ri(0,23),ri(0,59))} FW    DENY tcp/1-1024 src=${IPX()} (${ri(600,1024)} ports in 40 s)`,'Port scan'],[()=>`${TM(ri(0,4),ri(0,59))} AUTH  ADMIN ACCOUNT CREATED user=${R(['svc_backup2','it_temp','sysadm0'])} by=unknown`,'Unknown admin account created'],[()=>`${TM(ri(9,17),ri(0,59))} AV    PROTECTION DISABLED host=WS-${ri(100,399)} by user=${UU()}`,'Antivirus turned off by a user'],[()=>`${TM(ri(9,17),ri(0,59))} MAIL  RULE CREATED user=${UU()} forward-all-to=${R(['backup.archive@gmail.com','inbox.saver@outlook.co'])}`,'Mail forwarding to an outside address']];
 QAPPS.siem={win:'siem',app:'Threat Console',ic:'shld',due:90,dmin:40,arrT:()=>'Security alerts to triage',
  gen:()=>{const nb=ri(2,Math.min(4,2+Math.floor(save.rank/2))),n=7+Math.min(3,save.rank),bad=shuffle(SIEM_BAD).slice(0,nb).map(([f,w])=>({t:f(),bad:true,w})),ok=Array.from({length:n-nb},()=>({t:R(SIEM_OK)(),bad:false}));
-  return{title:`Alert batch #${ri(1000,9999)}`,lines:shuffle([...bad,...ok]).sort((a,b)=>a.t.slice(0,5)<b.t.slice(0,5)?-1:1)}},
+  if(S.redteam&&!S.rtUsed){S.rtUsed=true;bad.push({t:`${TM(ri(9,16),ri(0,59))} AUTH  LOGIN OK      user=svc_print src=${IPX()} (unknown location, no MFA)`,bad:true,w:'Service account logging in from outside without MFA (the red team test)',rt:1})}
+  return{title:`Alert batch #${ri(1000,9999)}`,rt:S.redteam&&bad.some(x=>x.rt)?1:null,lines:shuffle([...bad,...ok]).sort((a,b)=>a.t.slice(0,5)<b.t.slice(0,5)?-1:1)}},
  instr:()=>'Flag every log line that looks like an attack or a compromise, then submit. Handbook section 20 lists the warning signs.',
  body:(t,dis)=>`<div class="sunk siem" style="overflow:auto">${t.lines.map((l,i)=>`<label class="chk ${t.done?(l.bad===t.pick[i]?'good':'badc'):''}"><input type="checkbox" id="sl${i}" ${dis?'disabled':''} ${t.pick&&t.pick[i]?'checked':''}><code>${esc(l.t)}</code>${t.done&&l.bad?`<small class="no"> ← ${esc(l.w)}</small>`:''}</label>`).join('')}</div><div class="dbar"><button class="btn" data-qsub ${dis?'disabled':''}>Submit triage</button></div>`,
  grade:(t,b)=>{t.pick=t.lines.map((_,i)=>!!b.querySelector(`#sl${i}:checked`));const miss=t.lines.filter((l,i)=>l.bad!==t.pick[i]);return{bad:miss.length,why:miss.map(l=>l.bad?`Missed: ${l.w}`:'Flagged a normal line').join('; ')}}};
@@ -1957,7 +1965,7 @@ const b64=s=>btoa(s),hexE=s=>[...s].map(c=>c.charCodeAt(0).toString(16).padStart
 const HASHES=[['MD5',32],['SHA-1',40],['SHA-256',64]],hexStr=n=>Array.from({length:n},()=>'0123456789abcdef'[ri(0,15)]).join('');
 const PWS_OK=()=>R(['Tr0ut!Lake#2027','Blue-Kettle_88x','m4ple$Street*Q9','Orbit#Lamp7wave','Cedar!9Ridge#xT']),PWS_BAD=[()=>R(['password123','Summer2027','letmein!','meridian1']),()=>R(['Sh0rt!7a','Ab#1cdef']),()=>R(['alllowercase123!','nocapitals#2027x']),()=>R(['NOLOWER#2027ZZ','ALLCAPS!99STAR']),()=>R(['NoSymbols2027abc','JustLetters1234Q'])];
 QAPPS.cipher={win:'crypto',app:'CryptoLab',ic:'keyi',due:90,dmin:40,arrT:t=>t.sub==='dec'?'Message to decode':t.sub==='hash'?'Hashes to identify':'Passwords to audit',
- gen:()=>{const r=Math.random();
+ gen:()=>{const fc=S.forceCipher&&S.forceCipher.length?S.forceCipher.shift():null,r=fc==='hash'?.6:fc==='pw'?.9:Math.random();
   if(r<.5){const p=R(PLAINS),two=save.rank>=4,k=ri(1,7);let enc,how;const m=R(['b64','hex','caesar']);
    if(m==='b64'){enc=b64(two?caes(p,k):p);how=two?'base64, then a Caesar shift':'base64'}else if(m==='hex'){enc=hexE(two?[...p].reverse().join(''):p);how=two?'hex, then reversed':'hex'}else{enc=caes(two?[...p].reverse().join(''):p,k);how=two?`a Caesar shift, then reversed`:'a Caesar shift'}
    return{sub:'dec',title:`Decode: ${R(['malware config string','note in a phishing kit','text from a ransom page','string from a suspicious script'])}`,enc,p,how,cur:enc,shift:0}}
@@ -2490,7 +2498,7 @@ const show=id=>['boot','splash','login','os'].forEach(s=>$('#'+s).hidden=s!==id)
 function startDay(){
  show('os');closeAll();$('#toasts').innerHTML='';
  if(!save.started){save.started=true;bump();persist()}
- todayP();const dt0=DT();
+ todayP();let dt0=DT();if(dt0===DTYPE.patch&&!['vuln','ticket','siem'].some(t=>has(t)))dt0=DTYPE.reg;
  const T=types(),f=t=>has(t)?(prim(t)?1:0):-1,spread=(n,lo,hi)=>Array.from({length:n=Math.max(1,Math.round(n*dt0.other))},(_,k)=>Math.round(lo+(hi-lo)*(k+Math.random()*.6)/n)).sort((a,b)=>a-b);
  const rk=save.rank;
  S={min:0,running:false,over:false,mails:[],sched:f('mail')<0?[]:makeSched((f('mail')?1:1.35)/dt0.mail),dt:dt0,seq:0,sel:null,comp:null,folder:'inbox',stat:'Ready.',
@@ -2498,7 +2506,7 @@ function startDay(){
   sheets:[],ssched:f('sheet')<0?[]:spread((f('sheet')?3:2)+Math.floor(rk/2),30,420),shSel:null,skinds:[],
   fbat:[],fbn:0,fsched:f('file')<0?[]:spread((f('file')?2:1)+(rk>=3?1:0),60,380),fSel:'scan',fFile:null,
   cals:[],calsched:f('cal')<0?[]:spread((f('cal')?2:1)+(rk>=3?1:0),80,360),calSel:null,rqSel:0,
-  docs:[],dsched:f('doc')<0?[]:spread((f('doc')?5:3)+Math.floor(rk/2),30,400),dSel:null,q:Object.fromEntries(Object.keys(QAPPS).map(k=>[k,[]])),qs:{},qsched:Object.fromEntries(Object.keys(QAPPS).map(k=>[k,f(k)<0?[]:spread(k==='incident'?(f(k)?3:2):(f(k)?5:3)+Math.floor(rk/2),25,410)])),safes:[],safesched:f('safety')<0?[]:spread((f('safety')?5:3)+Math.floor(rk/2),25,410),sfSel:null,tSel:null,quiz:null};
+  docs:[],dsched:f('doc')<0?[]:spread((f('doc')?5:3)+Math.floor(rk/2),30,400),dSel:null,q:Object.fromEntries(Object.keys(QAPPS).map(k=>[k,[]])),qs:{},qsched:Object.fromEntries(Object.keys(QAPPS).map(k=>[k,f(k)<0?[]:spread((k==='incident'?(f(k)?3:2):(f(k)?5:3)+Math.floor(rk/2))*((dt0.boost||{})[k]||1),25,410)])),safes:[],safesched:f('safety')<0?[]:spread((f('safety')?5:3)+Math.floor(rk/2),25,410),sfSel:null,tSel:null,quiz:null};
  planEvents();
  if(meta.own.hustle&&has('mail')){for(let i=0;i<3;i++)S.sched.push(ri(30,440));S.sched.sort((a,b)=>a-b)}
  meta.offices[save.loc]=1;setLoc();renderDesk();updPhone();updXP();
@@ -2526,9 +2534,9 @@ function endDay(early){
  const before=Object.keys(DEPTS).filter(k=>unlockInfo(k).ok);
  cats.forEach(([,key,items,pend])=>{total+=items.length+pend;miss+=pend;items.forEach(it=>{const r=it.r;if(!r){miss++;errs.push({s:it.s,w:it.w});return}pts+=r.pts;if(r.sev)sec++;if(r.ok){ok++;meta.cnt[key]=(meta.cnt[key]||0)+1;if(r.late)late++}else wrong++;if(r.why)errs.push({s:it.s,w:r.why})})});
  meta.cnt.phish+=S.mails.filter(m=>m.want.t==='phish'&&m.done&&m.done.ok).length;
- const pct=total?Math.max(0,Math.round(pts/(total*10)*100)):100;
+ const pct=total?Math.min(100,Math.max(0,Math.round(pts/(total*10)*100))):100;
  let g=pct>=90?'A':pct>=75?'B':pct>=60?'C':pct>=45?'D':'F', gain=Math.max(0,pts);
- const vipB=(S.events||[]).some(e=>e.k==='vip')&&(pct>=75)?100:0;gain+=vipB;
+ const vipB=((S.events||[]).some(e=>e.k==='vip')&&(pct>=75)?100:0)+(S.rtCaught?50:0);gain+=vipB;
  save.xp+=gain;save.xpIn+=gain;
  let coached=false;if((meta.inv.coach||0)>0&&g!=='A'){g={B:'A',C:'B',D:'C',F:'D'}[g];meta.inv.coach--;coached=true}
  let strike=g==='D'||g==='F'||sec>=2,forgiven=false,unionNote=false;if(strike&&meta.own.stapler&&!save.forgiven){strike=false;forgiven=true;save.forgiven=true}if(strike)save.strikes++;
@@ -2552,7 +2560,7 @@ function endDay(early){
  const html=`<div class="rev"><div class="grade g${g}">${g}</div><div><b class="big">${pct}%</b> performance<br>+${gain} XP${XPREQ[save.rank+1]&&!fired?` (${save.xpIn} of ${XPREQ[save.rank+1]} toward ${role(save.dept,save.rank+1).t})`:''}${early?'<br>Left early':''}</div></div>
  <table class="dt">${rows.map(r=>`<tr><td>${r[0]}</td><td style="text-align:right;width:60px">${r[1]}</td></tr>`).join('')}</table>
  <p><b>Paycheck:</b> <span class="money">${m0(pay)}</span> (${hrs<8?hrs.toFixed(1)+' hours':'8 hours'} at ${hr$(wage())}${bonus>1?`, +${Math.round((bonus-1)*100)}% grade bonus`:''}${dayB?`, +${Math.round(dayB*100)}% ${S.dt.n.toLowerCase()} bonus`:''}${meta.own.hustle?', +$40 side hustle':''}) · Wallet: ${m0(meta.cash)}</p>
- ${(S.events||[]).length?`<p><b>Office events today:</b> ${S.events.map(e=>esc(e.n)).join(', ')}.${vipB?' The director noticed your work: <b>+100 XP</b>.':''}</p>`:''}
+ ${(S.events||[]).length?`<p><b>Office events today:</b> ${S.events.map(e=>esc(e.n)).join(', ')}.${vipB?` Event bonus: <b>+${vipB} XP</b>.`:''}</p>`:''}
  ${coached?'<p class="promo"><b>Performance Coach:</b> your grade was raised one letter.</p>':''}${unionNote?'<p class="promo"><b>Union:</b> 10 clean shifts erased a written warning.</p>':''}${relocMsg?`<p class="promo">${relocMsg}</p>`:''}${forgiven?'<p class="promo"><b>Lucky Stapler:</b> today would have been a written warning, but it was forgiven. This only works once per career.</p>':''}
  <p class="note">"${NOTES[g]}"<br>${esc(S0.n)}, ${esc(S0.t)}</p>
  ${strike?`<p class="warn"><b>Written warning ${fired?3:save.strikes} of 3.</b> ${sec>=2?'Two or more security incidents in one shift. ':''}${fired?'':'Three warnings and your employment ends.'}</p>`:''}
