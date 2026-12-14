@@ -1045,7 +1045,7 @@ function wage0(k=save.dept,r=save.rank,l=save.loc){const b=certBump(k)+(k==='hq'
 const m0=v=>'$'+Math.round(v).toLocaleString('en-US'),hr$=v=>'$'+v.toFixed(2)+'/hr';
 const DIFF={easy:{n:'Easy',due:30,pat:5,pay:.8,d:'More time and patient callers. Pay ×0.8.'},normal:{n:'Normal',due:0,pat:0,pay:1,d:'The standard Meridian experience.'},hard:{n:'Hard',due:-25,pat:-4,pay:1.3,d:'Tight deadlines and impatient callers. Pay ×1.3.'}};
 const DF=()=>DIFF[save.diff]||DIFF.normal, NG=()=>Math.min(3,meta.ngp||0);
-const DB=()=>(meta.own.monitor?15:0)+DF().due-10*NG()+(S&&S.dt?S.dt.due:0);
+const DB=()=>(meta.own.monitor?15:0)+DF().due-10*NG()+(S&&S.dt?S.dt.due:0)+(S&&S.xDue&&S.min<S.xDue.until?S.xDue.v:0);
 const PAT=()=>(meta.own.chair?5:0)+DF().pat-2*NG();
 const STORE={
  wall:{n:'Wallpapers',items:{teal:{n:'Teal Classic',p:0,css:'radial-gradient(circle at 70% 45%,#38908c,#2f7d7a 60%)',base:'#2f7d7a'},
@@ -1186,7 +1186,7 @@ const EVENTS=[
  {k:'net',n:'Network outage',when:()=>has('ticket'),start(){for(let i=0;i<4;i++)S.qsched.ticket.push(S.min+1+i*3);S.qsched.ticket.sort((a,b)=>a-b);return'The 4th floor network switch failed. Tickets are flooding into ServiceDesk.'}},
  {k:'drill',n:'Fire drill',when:()=>S.min<400,start(){const p=20;S.freeze=(S.freeze||0)+p;if(has('incident'))setTimeout(()=>S&&!S.over&&qNew('incident'),50);return`Everyone outside! The clock stops for ${p} seconds while the building is evacuated.${has('incident')?' Incident Command has a new response to run.':''}`}},
  {k:'donut',n:'Donuts in the break room',when:()=>true,start(){S.freeze=(S.freeze||0)+15;return'Someone brought donuts. The clock pauses for 15 seconds: enjoy.'}},
- {k:'sick',n:'Coworker went home sick',when:()=>has('mail')||has('call'),start(){if(has('mail'))for(let i=0;i<3;i++)S.sched.push(S.min+ri(5,100));S.sched.sort((a,b)=>a-b);if(has('call'))for(let i=0;i<2;i++)S.csched.push({t:S.min+ri(10,110)});S.csched.sort((a,b)=>a.t-b.t);return'A coworker went home sick. Their email and calls are coming to you for the next couple of hours.'}},
+ {k:'sick',n:'Coworker went home sick',when:()=>(has('mail')||has('call'))&&!['rush','short','close','crunch'].includes(todayP().t)&&S.min<330,start(){const to=S.min+180;if(has('mail'))for(let i=0;i<2;i++)S.sched.push(S.min+20+i*ri(50,80));S.sched.sort((a,b)=>a-b);if(has('call'))S.csched.push({t:S.min+ri(30,90)});S.csched.sort((a,b)=>a.t-b.t);S.xDue={until:to,v:25};[S.mails,S.sheets,S.fbat,S.cals,S.docs,S.safes,...(S.q?Object.values(S.q):[]),S.chats||[],S.cbs||[]].forEach(L=>L.forEach(x=>{if(!x.done&&x.due&&x.due<to)x.due+=25}));try{updMail();UPDALL();updGroups()}catch(e){}S.gsched=(S.gsched||[]).map(t=>t<to?t+45:t);return`A coworker went home sick. A couple of their emails${has('call')?' and a call':''} will come to you over the next few hours. Your supervisor knows: everything due before ${fmt(to)}, including work you already have, gets 25 extra minutes, and Groups questions will wait until things calm down.`}},
  {k:'ransom',n:'Ransomware outbreak',when:()=>has('siem'),start(){for(let i=0;i<3;i++){qNew('siem');const t=S.q.siem.at(-1);t.due=S.min+35;t.title='URGENT: '+t.title}return'Ransomware is spreading on the 3rd floor. Three urgent alert batches just hit the Threat Console, due in 35 minutes.'}},
  {k:'zeroday',n:'Zero-day alert',when:()=>has('vuln'),start(){qNew('vuln');const t=S.q.vuln.at(-1);t.due=S.min+30;t.xp2=true;t.title='ZERO-DAY: '+t.title;return`A zero-day exploit is in the wild. Review the emergency patch in Code Audit by ${fmt(S.min+30)}: a correct review is worth double.`}},
  {k:'phwave',n:'Phishing wave',when:()=>has('siem')&&has('mail'),start(){for(let i=0;i<3;i++)spawn(genPhish());qNew('siem');updMail();updTray();return'A phishing campaign is hitting the company. Report the fakes in your inbox, and check the Threat Console for who clicked.'}},
@@ -2950,8 +2950,9 @@ function ceoEnding(after){
  d.addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b)return;d.remove();if(b.dataset.e==='ngp'){const ppn=ppFor(pension());meta.pp=(meta.pp||0)+ppn;endCareer('Became CEO');meta.ngp=(meta.ngp||0)+1;checkAch();save=fresh(save.name);persist();closeAll();S=null;showLogin()}else after()});
 }
 function pension(){const avg=save.hist.length?save.hist.reduce((a,h)=>a+h.pct,0)/save.hist.length:0;return Math.round(((save.earned||0)*.3+(save.rank+1)*600+save.tDays*25)*(avg/100))}
-const VERSION='1.3.10';
+const VERSION='1.3.11';
 const NEWS=[
+ ['1.3.11','Dec 14, 2026',['Rebalanced the <b>Coworker went home sick</b> event: it now passes you 2 emails and 1 call (was 3 and 2) spread over a few hours, gives everything due in that window (including work you already had) 25 extra minutes, holds back Groups questions, and never lands on an already-busy day (Monday rush, Short-staffed, Month-end close, Deadline day) or late in the shift.']],
  ['1.3.10','Dec 14, 2026',['While writing a reply or forward, a <b>✉ Send</b> and Cancel button now sit at the top of the email toolbar, so you never have to scroll to find them.']],
  ['1.3.9','Dec 14, 2026',['During a Training quiz, all other work is locked: other windows, the phone, icons and the taskbar can\'t be used until you submit (or close Training).']],
  ['1.3.8','Dec 14, 2026',['A finished call-back request now leaves your Inbox and moves to Sent.']],
