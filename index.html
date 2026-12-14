@@ -153,6 +153,9 @@ body.hh #calPop{bottom:52px;left:4px;right:4px;width:auto}body.hh .cweek{grid-te
 .rz{position:absolute;right:1px;bottom:1px;width:14px;height:14px;cursor:var(--rsz,nwse-resize);background:linear-gradient(135deg,transparent 45%,var(--d) 45% 52%,#fff 52% 58%,transparent 58% 70%,var(--d) 70% 77%,#fff 77% 83%,transparent 83%);touch-action:none}
 .win.max .rz{display:none}
 .doc{flex:1;overflow:auto;padding:12px 16px;user-select:text;font-size:13px}
+body.quizlock .win:not([data-wid=train]),body.quizlock #icons,body.quizlock #dphone,body.quizlock #tasks,body.quizlock #startBtn,body.quizlock #tray,body.quizlock #smenu,body.quizlock #calPop{pointer-events:none}
+body.quizlock .win:not([data-wid=train]),body.quizlock #icons,body.quizlock #dphone{filter:grayscale(.7);opacity:.55}
+body.quizlock #desk::after{content:'⏸ Quiz in progress: finish it (or close Training) to get back to work';position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#fffbe6;border:2px solid #c9a23a;padding:6px 14px;font:700 14px Tahoma,sans-serif;color:#5a4300;z-index:1;pointer-events:none;white-space:nowrap}
 .ttabs{display:flex;flex-wrap:wrap;gap:3px;align-items:center;padding:0 0 6px;flex:none}.ttabs span{font-size:12px;font-weight:700;margin-right:4px}.ttabs .btn{padding:2px 8px;font-size:12px;min-height:0;height:24px}.tthint{font-size:11px;color:#555;margin:4px 8px}
 .srch{display:flex;align-items:center;gap:6px;padding:0 0 6px;flex:none}.srch input{flex:1;height:26px;padding:2px 6px;font-size:13px}.srch .sc{font-size:12px;color:#444;min-width:70px;text-align:right}.srch .btn{min-width:28px;height:24px;padding:0}
 mark.hl{background:#fff27a;color:inherit;padding:0}mark.hl.on{background:var(--hl);color:#fff;outline:1px solid var(--hl)}
@@ -2374,17 +2377,18 @@ function renderTrain(b){
    save.tried[z.k]=save.day;if(sc>=4&&!save.certs.includes(z.k)){save.certs.push(z.k);meta.certsMax=Math.max(meta.certsMax,save.certs.length);snd('start');toast('Cert earned',`${CERTS[z.k].n} is now on your record.`);checkAch().forEach(([n,c])=>toast('Achievement unlocked',`${n} (+${m0(c)})`))}else if(sc<4)snd('err');persist();updTrain()}});
  updTrain();
 }
+function qlock(){const on=!!(S&&S.quiz&&!S.quiz.done&&!D2);document.body.classList.toggle('quizlock',on);if(on&&wins.train){wins.train.el.hidden=false;focusWin('train')}}
 function certsFor(d){if(d==='all')return Object.keys(CERTS).map(k=>[k,null]);const out=[];DEPTS[d].roles.forEach(r=>(r.req&&r.req.certs||[]).forEach(k=>{if(CERTS[k]&&!out.some(x=>x[0]===k))out.push([k,r.t])}));return out}
 function neededFor(k){const o=[];Object.values(DEPTS).forEach(d=>d.roles.forEach(r=>{if(r.req&&(r.req.certs||[]).includes(k))o.push(`${r.t} (${d.n})`)}));return o}
 function updTrain(){
- const w=wins.train&&wins.train.el;if(!w||!S)return;if(!S.tSel){const L=certsFor(save.dept);S.tSel=(L.find(x=>!save.certs.includes(x[0]))||L[0]||['phish'])[0]}
+ qlock();const w=wins.train&&wins.train.el;if(!w||!S)return;if(!S.tSel){const L=certsFor(save.dept);S.tSel=(L.find(x=>!save.certs.includes(x[0]))||L[0]||['phish'])[0]}
  if(!S.tTab||(S.tTab!=='all'&&!DEPTS[S.tTab]))S.tTab=save.dept;
  $('.ttabs',w).innerHTML=`<span>Certs for:</span>${[...Object.keys(DEPTS),'all'].map(d=>`<button class="btn ${S.tTab===d?'tb2 on':''}" data-tt="${d}">${d==='all'?'All courses':esc(DEPTS[d].n)}${d===save.dept?' ★':''}</button>`).join('')}`;
  const TL=certsFor(S.tTab);
  $('.swlist',w).innerHTML=(S.tTab==='all'?'':`<p class="tthint">Certs needed for jobs in <b>${esc(DEPTS[S.tTab].n)}</b>, in career order.</p>`)+TL.map(([k,job])=>{const c=CERTS[k];return`<button class="asg ${k===S.tSel?'on':''}" data-tc="${k}">${ico('cert',16)} ${c.n}<small>${job?'For '+esc(job)+' · ':''}${(save.cert2||[]).includes(k)?'Level 2 ✓':save.certs.includes(k)?'Certified ✓':save.tried[k]===save.day&&!meta.own.study?'Retake tomorrow':'Fee '+m0(feeOf(k))}</small></button>`}).join('')||'<p class="tthint">No certs needed in this department.</p>';
  if(meta.own.study&&S.quiz&&S.quiz.done&&S.quiz.done.sc<4&&S.quiz.k!==S.tSel)S.quiz=null;if(!save.cert2)save.cert2=[];const c=CERTS[S.tSel],z=S.quiz&&S.quiz.k===S.tSel?S.quiz:null,got=save.certs.includes(S.tSel),got2=save.cert2.includes(S.tSel),cool2=save.tried[S.tSel+'2']===save.day&&!meta.own.study,cool=save.tried[S.tSel]===save.day&&!got&&!meta.own.study;
  let body=`<div class="swtool"><b>${c.n}</b>${got?'<span class="ok">✓ Certified</span>':''}</div><div class="paper" style="flex:1;font-family:Tahoma,Verdana,sans-serif;font-size:14px">`;
- if(!z)body+=`<p>${esc(c.sum)}</p><p><b>Needed for:</b> ${esc(neededFor(S.tSel).join(', ')||'General knowledge')}</p><h4>Lesson</h4><ul>${c.lesson.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><p>The quiz has 5 questions. Score 4 or more to earn the cert. The shift clock keeps running while you read the lesson, but it <b>pauses during the quiz</b>: no new work arrives and no deadlines tick.</p>${got?`<p>You hold this cert: +$0.75/hr in related departments${CREL[S.tSel]==='all'?' (all)':': '+esc((CREL[S.tSel]||[]).map(k=>DEPTS[k].n).join(', '))}.</p>${got2?'<p><b>Level 2 certified ✓</b> (another +$0.75/hr).</p>':cool2?'<p>You can retake the Level 2 exam tomorrow.</p>':`<p><b>Level 2 exam:</b> all 5 questions right within 60 seconds. Fee ${m0(2*feeOf(S.tSel))}. Adds another +$0.75/hr.</p>${meta.cash>=2*feeOf(S.tSel)?`<button class="btn" data-tq2>Pay ${m0(2*feeOf(S.tSel))} and start Level 2</button>`:`<p style="color:#a00">You need ${m0(2*feeOf(S.tSel)-meta.cash)} more for Level 2.</p>`}`}`:cool?'<p><b>You can retake this course tomorrow.</b></p>':`<p>Course fee: <b class="money">${m0(feeOf(S.tSel))}</b> per attempt · Wallet: ${m0(meta.cash)}</p>${meta.cash>=feeOf(S.tSel)?`<button class="btn" data-tq>Pay ${m0(feeOf(S.tSel))} and start quiz</button>`:`<p style="color:#a00">You need ${m0(feeOf(S.tSel)-meta.cash)} more. Your wallet fills up with pay at the end of each shift.</p>`}`}`;
+ if(!z)body+=`<p>${esc(c.sum)}</p><p><b>Needed for:</b> ${esc(neededFor(S.tSel).join(', ')||'General knowledge')}</p><h4>Lesson</h4><ul>${c.lesson.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><p>The quiz has 5 questions. Score 4 or more to earn the cert. The shift clock keeps running while you read the lesson. During the quiz, <b>everything pauses and other work is locked</b> until you submit: no new work arrives, no deadlines tick, and other windows can't be used.</p>${got?`<p>You hold this cert: +$0.75/hr in related departments${CREL[S.tSel]==='all'?' (all)':': '+esc((CREL[S.tSel]||[]).map(k=>DEPTS[k].n).join(', '))}.</p>${got2?'<p><b>Level 2 certified ✓</b> (another +$0.75/hr).</p>':cool2?'<p>You can retake the Level 2 exam tomorrow.</p>':`<p><b>Level 2 exam:</b> all 5 questions right within 60 seconds. Fee ${m0(2*feeOf(S.tSel))}. Adds another +$0.75/hr.</p>${meta.cash>=2*feeOf(S.tSel)?`<button class="btn" data-tq2>Pay ${m0(2*feeOf(S.tSel))} and start Level 2</button>`:`<p style="color:#a00">You need ${m0(2*feeOf(S.tSel)-meta.cash)} more for Level 2.</p>`}`}`:cool?'<p><b>You can retake this course tomorrow.</b></p>':`<p>Course fee: <b class="money">${m0(feeOf(S.tSel))}</b> per attempt · Wallet: ${m0(meta.cash)}</p>${meta.cash>=feeOf(S.tSel)?`<button class="btn" data-tq>Pay ${m0(feeOf(S.tSel))} and start quiz</button>`:`<p style="color:#a00">You need ${m0(feeOf(S.tSel)-meta.cash)} more. Your wallet fills up with pay at the end of each shift.</p>`}`}`;
  else if(!z.done)body+=(z.lv===2?'<p><b>Level 2 exam:</b> 5 of 5 within 60 seconds. The timer started when you paid.</p>':'')+z.qs.map((q,i)=>`<fieldset class="comp"><legend>${i+1}. ${esc(q.q)}</legend>${q.opts.map((o,j)=>`<label class="ro"><input type="radio" name="q${i}" value="${j}"><span>${esc(o)}</span></label>`).join('')}</fieldset>`).join('')+'<p><button class="btn" data-ts>Submit answers</button> <span id="tqh" style="color:#a00"></span></p>';
  else body+=z.lv===2?`<div class="sres ${z.done.sc===5&&z.done.secs<=60?'ok':'bad'}"><b>Level 2: ${z.done.sc} of 5 in ${z.done.secs} seconds.</b> ${z.done.sc===5&&z.done.secs<=60?'Passed.':'Not a pass: Level 2 needs 5 of 5 within 60 seconds. Retake tomorrow.'}</div>`:`<div class="sres ${z.done.sc>=4?'ok':'bad'}"><b>${z.done.sc} of 5 correct.</b> ${z.done.sc>=4?'Passed. The cert is on your record.':'Not a pass. You can retake this course tomorrow.'}</div><ol>${z.qs.map((q,i)=>`<li>${esc(q.q)}<br>${z.done.ans[i]===q.c?'<span class="ok">✓ '+esc(q.opts[q.c])+'</span>':'<span class="no">✗ '+esc(q.opts[z.done.ans[i]])+'</span>, correct: '+esc(q.opts[q.c])}</li>`).join('')}</ol>`;
  $('.swmain',w).innerHTML=body+'</div>';
@@ -2517,7 +2521,7 @@ function focusWin(id){activeId=id;for(const k in wins)wins[k].el.classList.toggl
 function minWin(id){wins[id].el.hidden=true;if(activeId===id)activeId=null;for(const k in wins)wins[k].el.classList.toggle('on',k===activeId);renderTasks()}
 function closeWin(id){
  const w=wins[id];if(!w)return;
- if(id==='train'&&S&&S.quiz&&!S.quiz.done){S.quiz=null;toast('Quiz abandoned','You closed Training during the quiz. The clock is running again; you can retake it (the fee is not refunded).',true);$('#clock').textContent=fmt(S.min)}
+ if(id==='train'&&S&&S.quiz&&!S.quiz.done){S.quiz=null;setTimeout(qlock,0);toast('Quiz abandoned','You closed Training during the quiz. The clock is running again; you can retake it (the fee is not refunded).',true);$('#clock').textContent=fmt(S.min)}
  if(D2&&w.remote){lsend({t:'wclose',id});w.el.remove();delete wins[id];if(activeId===id)activeId=null;renderTasks();return}
  if(id==='call'&&S&&S.call&&!(D2&&S.call.phase==='slip')&&['greet','talk','slip','wait'].includes(S.call.phase))hangup();
  if(R2.has(id)){R2.delete(id);lsend({t:'wgone',id})}
@@ -2538,7 +2542,8 @@ function hostStream(){
  R2.forEach(id=>{if(!wins[id]){R2.delete(id);lsend({t:'wgone',id});return}const h=serBody(id),b=wins[id].el.querySelector('.wbody'),ae=document.activeElement,fp=b.contains(ae)?pathOf(ae,b):null,sig=h+JSON.stringify(fp);if(sig!==lastBody[id]){lastBody[id]=sig;lsend({t:'wbody',id,html:h,fp})}});
 }
 setInterval(hostStream,150);
-function hostWev(m){
+function hostWev(m){if(S&&S.quiz&&!S.quiz.done){lsend({t:'toast',title:'Quiz in progress',text:'Finish your Training quiz on Display 1 first.',bad:true});return}return hostWev0(m)}
+function hostWev0(m){
  const w=wins[m.id];if(!w||!R2.has(m.id))return;const b=w.el.querySelector('.wbody'),el=atPath(b,m.path)||b;activeId=m.id;
  if(m.ev==='click'){if(el.matches('input[type=checkbox],input[type=radio]'))el.click();else{const r=el.getBoundingClientRect();el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window,clientX:r.left+(m.rx||.5)*r.width,clientY:r.top+(m.ry||.5)*r.height}))}}
  else if(m.ev==='focus'){if(el.focus)el.focus({preventScroll:true})}
@@ -2735,6 +2740,7 @@ document.addEventListener('input',e=>{if(e.target.id==='tyb'&&S)S.draft=e.target
 $('#clock').addEventListener('click',e=>{e.stopPropagation();calToggle()});$('#clock').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();calToggle()}});
 $('#calPop').addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-cx]'))calToggle(false)});document.addEventListener('mousedown',e=>{const c=$('#calPop');if(c&&!c.hidden&&!e.target.closest('#calPop,#clock'))calToggle(false)});
 document.addEventListener('keydown',e=>{
+ if(document.body.classList.contains('quizlock')&&!e.target.closest('.win[data-wid=train]'))return;
  if(S&&S.running&&(e.ctrlKey||e.metaKey)&&e.key==='Enter'&&e.target.id==='tyb'){e.preventDefault();doAct('send');return}
  if(!S||S.over||!S.running||!$('#modal').hidden||e.ctrlKey||e.metaKey||e.altKey)return;
  if(activeId==='call'&&wins.call){if(/^[1-3]$/.test(e.key)&&!e.target.matches('input,select,textarea,.rsb')){const b=wins.call.el.querySelector(`[data-o="${+e.key-1}"]`);if(b)b.click()}return}
@@ -2843,7 +2849,7 @@ function updGroups(){
 
 let S0exp=0;
 function startDay(){
- show('os');closeAll();$('#toasts').innerHTML='';
+ show('os');closeAll();$('#toasts').innerHTML='';document.body.classList.remove('quizlock');
  if(!save.started){save.started=true;bump();persist()}
  {if(!Array.isArray(save.strikeAt))save.strikeAt=[];while(save.strikeAt.length<save.strikes)save.strikeAt.unshift(save.day);save.strikeAt=save.strikeAt.slice(-save.strikes||0);if(!save.strikes)save.strikeAt=[];
   let gone=0;while(save.strikeAt.length&&save.day-save.strikeAt[0]>=5){save.strikeAt.shift();save.strikes=Math.max(0,save.strikes-1);gone++}
@@ -2944,8 +2950,9 @@ function ceoEnding(after){
  d.addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b)return;d.remove();if(b.dataset.e==='ngp'){const ppn=ppFor(pension());meta.pp=(meta.pp||0)+ppn;endCareer('Became CEO');meta.ngp=(meta.ngp||0)+1;checkAch();save=fresh(save.name);persist();closeAll();S=null;showLogin()}else after()});
 }
 function pension(){const avg=save.hist.length?save.hist.reduce((a,h)=>a+h.pct,0)/save.hist.length:0;return Math.round(((save.earned||0)*.3+(save.rank+1)*600+save.tDays*25)*(avg/100))}
-const VERSION='1.3.8';
+const VERSION='1.3.9';
 const NEWS=[
+ ['1.3.9','Dec 14, 2026',['During a Training quiz, all other work is locked: other windows, the phone, icons and the taskbar can\'t be used until you submit (or close Training).']],
  ['1.3.8','Dec 14, 2026',['A finished call-back request now leaves your Inbox and moves to Sent.']],
  ['1.3.7','Dec 14, 2026',['Training is organized into tabs by department: each tab lists the certs its jobs need, in career order, with the job each one unlocks. Your own department opens first (★), and there\'s an All courses tab.']],
  ['1.3.6','Dec 14, 2026',['If the Careers board ever fails to load, it now shows what went wrong instead of a blank window.']],
