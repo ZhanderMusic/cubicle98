@@ -654,18 +654,18 @@ const TDESC={acctmgr:'Handle employee account requests in Account Manager: new h
 const DDESC={cyber:'A branch of IT that defends Meridian from attackers: log triage, code audits and crypto puzzles. Join from IT Support.',legal:'Protects the company on paper: contract reviews, legal notices and records.',sec:'Keeps the buildings secure from the security console: badge access, CCTV review and incident response.',wh:'Moves product in and out: booking shipments, managing carriers and keeping inventory accurate.',mail:'Keeps paper, parcels and messages moving. The classic way in at the bottom.',care:'The voice of Meridian for customers: refunds, replacements and complaints, mostly by phone.',it:'Helpdesk and systems: password resets, phishing reports and software requests.',acct:'Pays the bills and checks the numbers: invoices, reconciliations and expense reports.',hr:'People operations: time off, applicants, interviews and benefits questions.',ops:'Keeps the company scheduled and supplied: meetings, inventory and logistics.',safe:'Workplace safety: incident reports, inspections and first aid policy.',hq:'Runs the company: executive support, regional leadership and, at the very top, the CEO\'s office.'};
 const TYPES={mail:{n:'Email',app:'Outpost Mail',win:'mail',hb:'sections 2–4'},call:{n:'Phone calls',app:'the desk phone',win:'call',hb:'section 5'},sheet:{n:'Worksheets',app:'SheetWorks',win:'sheet',hb:'section 6'},file:{n:'Filing',app:'File Cabinet',win:'files',hb:'section 7'},cal:{n:'Scheduling',app:'Day Planner',win:'cal',hb:'section 8'},doc:{n:'Form approvals',app:'Approvals',win:'appr',hb:'section 9'},safety:{n:'Safety reports',app:'Safety Desk',win:'safety',hb:'section 10'},ticket:{n:'IT tickets',app:'ServiceDesk',win:'ticket',hb:'section 14'},contract:{n:'Contract reviews',app:'Contract Review',win:'contract',hb:'section 15'},access:{n:'Access control',app:'Access Control',win:'access',hb:'section 16'},ship:{n:'Shipping and inventory',app:'Shipping Desk',win:'ship',hb:'section 17'},incident:{n:'Incident command',app:'Incident Command',win:'incident',hb:'section 18'},acctmgr:{n:'Account requests',app:'Account Manager',win:'admin',hb:'section 13'},siem:{n:'Threat triage',app:'Threat Console',win:'siem',hb:'section 20'},vuln:{n:'Code audits',app:'Code Audit',win:'code',hb:'section 21'},cipher:{n:'Crypto puzzles',app:'CryptoLab',win:'crypto',hb:'section 22'}};
 const LAD={
- mail:{titles:['Mailroom Trainee','Mailroom Associate','Senior Mail Associate','Mailroom Lead','Mailroom Supervisor','Mailroom Manager','Director of Mail Services'],types:['mail','call','file','sheet','cal','doc','safety'],certs:[[],[],['records'],[],['lead'],['sched'],['ap']]},
- care:{titles:['Care Trainee','Care Associate','Care Specialist','Senior Care Specialist','Care Team Lead','Customer Care Manager','Director of Customer Care'],types:['call','mail','doc','file','sheet','cal','safety'],certs:[['calls'],[],['ap'],[],['lead'],['records'],['hr']]},
+ mail:{titles:['Mailroom Trainee','Mailroom Associate','Senior Mail Associate','Mailroom Lead','Mailroom Supervisor','Mailroom Manager','Director of Mail Services'],types:['mail','call','file','ship','sheet','doc','cal'],certs:[[],[],['records'],['wms'],['lead'],['ap'],['sched']]},
+ care:{titles:['Care Trainee','Care Associate','Care Specialist','Senior Care Specialist','Care Team Lead','Customer Care Manager','Director of Customer Care'],types:['call','mail','doc','file','ship','sheet','cal'],certs:[['calls'],[],['ap'],['wms'],['lead'],['records'],['hr']]},
  it:{titles:['Helpdesk Trainee','Helpdesk Technician','IT Specialist','Systems Administrator','IT Team Lead','IT Manager','Director of IT'],types:['ticket','mail','call','acctmgr','sheet','doc','cal'],certs:[['itsm'],['phish'],['sheets'],[],['lead'],['records'],['safety']]},
- acct:{titles:['AP Trainee','AP Clerk','Junior Accountant','Accountant','Senior Accountant','Accounting Manager','Controller'],types:['sheet','mail','doc','file','call','cal','safety'],certs:[['sheets'],['ap'],[],['records'],['lead'],[],['hr']]},
+ acct:{titles:['AP Trainee','AP Clerk','Junior Accountant','Accountant','Senior Accountant','Accounting Manager','Controller'],types:['sheet','mail','doc','file','call','contract','cal'],certs:[['sheets'],['ap'],[],['records'],['contracts'],['lead'],['hr']]},
  hr:{titles:['HR Trainee','HR Assistant','HR Coordinator','Recruiter','HR Business Partner','HR Manager','HR Director'],types:['doc','file','cal','mail','call','sheet','safety'],certs:[['hr'],['sched'],[],[],['lead'],['records'],['safety']]},
- ops:{titles:['Operations Trainee','Operations Coordinator','Operations Analyst','Senior Operations Analyst','Operations Supervisor','Operations Manager','Director of Operations'],types:['cal','mail','sheet','call','doc','file','safety'],certs:[['sched'],['sheets'],[],['calls'],['lead'],[],['safety']]},
+ ops:{titles:['Operations Trainee','Operations Coordinator','Operations Analyst','Senior Operations Analyst','Operations Supervisor','Operations Manager','Director of Operations'],types:['cal','mail','ship','sheet','call','doc','safety'],certs:[['sched'],['wms'],['sheets'],['calls'],['lead'],[],['safety']]},
  safe:{titles:['Safety Trainee','Safety Coordinator','Safety Specialist','Senior Safety Specialist','EHS Supervisor','EHS Manager','EHS Director'],types:['safety','mail','incident','file','call','cal','doc'],certs:[['safety'],[],['cpr'],['records'],['lead'],['calls'],['sched']]},
  cyber:{titles:['SOC Trainee','SOC Analyst I','SOC Analyst II','Security Engineer','SOC Lead','Cyber Security Manager','Chief Information Security Officer'],types:['siem','mail','vuln','cipher','ticket','call','doc'],certs:[['secplus'],['phish'],['appsec'],['crypto'],['lead'],['itsm'],['records']]},
  legal:{titles:['Legal Trainee','Legal Assistant','Paralegal','Senior Paralegal','Contracts Supervisor','Legal Manager','Associate General Counsel'],types:['contract','mail','doc','file','call','cal','sheet'],certs:[['contracts'],[],['records'],[],['lead'],['hr'],['ap']]},
  sec:{titles:['Security Trainee','Security Operator','Access Control Specialist','Senior Security Specialist','Security Supervisor','Security Manager','Director of Security'],types:['access','mail','call','incident','file','doc','cal'],certs:[['physsec'],[],['phish'],['cpr'],['lead'],['records'],['safety']]},
- wh:{titles:['Warehouse Trainee','Shipping Clerk','Inventory Specialist','Senior Shipping Specialist','Warehouse Supervisor','Warehouse Manager','Director of Logistics'],types:['ship','mail','sheet','call','file','cal','doc'],certs:[['wms'],[],['sheets'],[],['lead'],['safety'],['ap']]},
- hq:{titles:['Executive Assistant','Chief of Staff','Regional Manager','Regional Director','Vice President','Chief Operating Officer','Chief Executive Officer'],types:['mail','cal','call','doc','sheet','file','safety'],at:['hq','hq','br','br','hq','hq','hq'],certs:[['lead'],['ap'],['hr'],['sched'],['records'],['safety','phish'],['calls']]},
+ wh:{titles:['Warehouse Trainee','Shipping Clerk','Inventory Specialist','Senior Shipping Specialist','Warehouse Supervisor','Warehouse Manager','Director of Logistics'],types:['ship','mail','sheet','call','safety','file','doc'],certs:[['wms'],[],['sheets'],['safety'],['lead'],[],['ap']]},
+ hq:{titles:['Executive Assistant','Chief of Staff','Regional Manager','Regional Director','Vice President','Chief Operating Officer','Chief Executive Officer'],types:['mail','cal','call','doc','sheet','contract','file'],at:['hq','hq','br','br','hq','hq','hq'],certs:[['lead'],['ap'],['hr'],['contracts'],['records'],['sched','phish'],['calls']]},
 };
 function buildRoles(k){const L=LAD[k],st=k==='hq'?3:2,days=[0,2,3,3,4,4,5];return L.titles.map((t,i)=>{const r={t,req:{days:days[i],certs:L.certs[i]}};if(i===0)r.types=L.types.slice(0,st);else r.add=L.types[st+i-1]||null;if(L.at)r.at=L.at[i];if(k==='hq'&&i===0)r.req.minRank=3;if(k==='cyber'&&i===0)r.req.from=['it',2];return r})}
 const DEPTS={
@@ -678,16 +678,16 @@ const DEPTS={
  it:{n:'IT Support',greet:'IT Support',box:'itsupport',sup:{n:'Kevin Sato',t:'IT Manager',m:'k.sato@'+DOM,f:'Kevin'},sh:['packages','reconcile'],docs:['pur'],
   unlock:{any:3,cnt:['phish',15]},
   roles:buildRoles('it')},
- acct:{n:'Accounting',greet:'Accounting',box:'accounting',sup:{n:'Frank Osei',t:'Accounting Manager',m:'f.osei@'+DOM,f:'Frank'},sh:['reconcile','postage'],docs:['exp','pur'],
+ acct:{n:'Accounting',greet:'Accounting',box:'accounting',sup:{n:'Frank Osei',t:'Accounting Manager',m:'f.osei@'+DOM,f:'Frank'},sh:['reconcile','timesheet'],docs:['exp','pur'],
   unlock:{dept:['mail',3],cnt:['sheet',20]},
   roles:buildRoles('acct')},
- hr:{n:'Human Resources',greet:'Human Resources',box:'hr-team',sup:{n:'Gloria Mendez',t:'HR Manager',m:'g.mendez@'+DOM,f:'Gloria'},sh:['postage'],docs:['pto'],
+ hr:{n:'Human Resources',greet:'Human Resources',box:'hr-team',sup:{n:'Gloria Mendez',t:'HR Manager',m:'g.mendez@'+DOM,f:'Gloria'},sh:['timesheet'],docs:['pto'],
   unlock:{any:3,cnt:['doc',25]},
   roles:buildRoles('hr')},
- ops:{n:'Operations',greet:'Operations',box:'operations',sup:{n:'Grace Kowalski',t:'Operations Manager',m:'g.kowalski@'+DOM,f:'Grace'},sh:['packages','postage','reconcile'],docs:['pur','exp'],
+ ops:{n:'Operations',greet:'Operations',box:'operations',sup:{n:'Grace Kowalski',t:'Operations Manager',m:'g.kowalski@'+DOM,f:'Grace'},sh:['packages','reconcile','timesheet'],docs:['pur','exp'],
   unlock:{any:3,cnt:['cal',10]},
   roles:buildRoles('ops')},
- safe:{n:'Safety (EHS)',greet:'Safety Office',box:'safety',sup:{n:'Angela Brooks',t:'EHS Manager',m:'a.brooks@'+DOM,f:'Angela'},sh:['postage','packages'],docs:['exp','pur'],
+ safe:{n:'Safety (EHS)',greet:'Safety Office',box:'safety',sup:{n:'Angela Brooks',t:'EHS Manager',m:'a.brooks@'+DOM,f:'Angela'},sh:['timesheet'],docs:['exp','pur'],
   unlock:{any:2,cnt:['safety',10]},
   roles:buildRoles('safe')},
  cyber:{n:'Cyber Security',greet:'Cyber Security',box:'soc',sup:{n:'Nadia Reyes',t:'Cyber Security Manager',m:'n.reyes@'+DOM,f:'Nadia'},sh:['reconcile'],docs:['pur'],
@@ -702,7 +702,7 @@ const DEPTS={
  wh:{n:'Warehouse & Shipping',greet:'shipping',box:'shipping',sup:{n:'Ray Delgado',t:'Warehouse Manager',m:'r.delgado@'+DOM,f:'Ray'},sh:['packages','postage'],docs:['pur'],
   unlock:{dept:['mail',2],cnt:['ship',20]},
   roles:buildRoles('wh')},
- hq:{n:'Corporate HQ',greet:'executive office',box:'exec',sup:{n:'Richard Hale',t:'Chief Executive Officer',m:'r.hale@'+DOM,f:'Richard'},sh:['reconcile','postage','packages'],docs:['exp','pto','pur'],
+ hq:{n:'Corporate HQ',greet:'executive office',box:'exec',sup:{n:'Richard Hale',t:'Chief Executive Officer',m:'r.hale@'+DOM,f:'Richard'},sh:['reconcile','timesheet'],docs:['exp','pto','pur'],
   unlock:{any:5},
   roles:buildRoles('hq')},
 };
@@ -1043,7 +1043,7 @@ function jobReqs(k,r){const R0=DEPTS[k].roles,fr=R0[0].req&&R0[0].req.from,certs
  if(mr>0)out.push([`Currently rank ${mr+1} or higher (you are rank ${save.rank+1})`,save.rank>=mr]);certs.forEach(c=>out.push([`${CERTS[c].n} cert`,save.certs.includes(c)]));out.push(['Latest review B or better',lastGood()]);return out}
 const TIPS=["Check the sender's address, not just the name. Real company mail ends in @"+DOM+".","Printers count as IT, not Facilities.","Answer from the Handbook. If the Handbook doesn't cover it, it's probably a forward.","Approvals for purchases and overtime come to me.","Nobody legitimate will ask for passwords, gift cards or bank details by email.","Callers asking for a specific person get a message slip, not a transfer.","When a vendor calls about an email, check your inbox before you answer.","IT will never call you for your password.","In SheetWorks, =SUM(E2:E6) totals a column faster than a calculator.","When reconciling, check every quantity and price against the invoice, one row at a time.","Invoices are filed by the quarter of the invoice date, not today's date.","In Day Planner, always pick the smallest room that fits.","On time-off forms, count the days between today and the first day off.","Training courses earn certs. Certs unlock promotions and job openings.","Check the Careers board for openings in other departments.","Each office has its own pickup times and building hours. Check Handbook section 4 after a move."];
 const LM={chi:1.1,den:1,atl:.95,sea:1.08},DM={mail:1,care:1.05,safe:1.1,hr:1.1,ops:1.15,it:1.2,acct:1.2,legal:1.25,sec:1.05,wh:1,cyber:1.35};
-const CREL={secplus:['cyber','it'],appsec:['cyber','it'],crypto:['cyber'],phish:['it','sec','hq'],calls:['care','mail','sec'],sheets:['acct','ops','wh'],ap:['acct','legal','hq'],hr:['hr','legal'],sched:['ops','hr','hq'],records:['mail','legal','hr'],safety:['safe','wh','sec'],lead:'all',itsm:['it','cyber'],contracts:['legal'],physsec:['sec'],wms:['wh','mail','ops'],cpr:['safe','sec']};
+const CREL={secplus:['cyber','it'],appsec:['cyber','it'],crypto:['cyber'],phish:['it','sec','hq'],calls:['care','mail','sec'],sheets:['acct','ops','wh'],ap:['acct','legal','hq'],hr:['hr','legal'],sched:['ops','hr','hq'],records:['mail','legal','hr'],safety:['safe','wh','sec'],lead:'all',itsm:['it','cyber'],contracts:['legal','acct','hq'],physsec:['sec'],wms:['wh','mail','ops','care'],cpr:['safe','sec']};
 const relC=(c,k)=>CREL[c]==='all'||(CREL[c]||[]).includes(k);
 const feeOf=k=>Math.round((FEE[k]||0)*(PM('alumni')?.5:1));
 const certBump=k=>save.certs.filter(c=>relC(c,k)).length*.75+(save.cert2||[]).filter(c=>relC(c,k)).length*.75;
@@ -1645,7 +1645,16 @@ function shReconcile(){
  sh.instr='This ledger was keyed in by hand. Compare it with the invoice and fix any Qty or Unit price cells that don\'t match (there are ${1+(save.rank>=3?1:0)}). The Total should equal the invoice total when you\'re done.';
  return sh;
 }
-const SH_GEN={postage:shPostage,packages:shPackages,reconcile:shReconcile};
+function shTimesheet(){
+ const nr=save.rank>=3?4:3,TR=nr+2,ppl=[...new Set(Array.from({length:12},()=>inPerson().n))].slice(0,nr);
+ const sh=newSh('Weekly timesheet','timesheet',[{h:'Employee',w:150,f:'t'},{h:'Hours',w:70,f:'n'},{h:'Hourly rate',w:96,f:'$'},{h:'Gross pay',w:104,f:'$'}],TR);
+ sh.cols.forEach((c,i)=>put(sh,L(i)+1,c.h,1,1));let th=0,tp=0;
+ ppl.forEach((n,k)=>{const r=k+2,h=R([16,20,24,32,36,38,40]),rate=R([15.5,17,18.25,19.75,21,22.5,24]);put(sh,'A'+r,n,1);put(sh,'B'+r,h,1);put(sh,'C'+r,rate.toFixed(2),1);put(sh,'D'+r,k===0?'=B2*C2':'');sh.targets['D'+r]=Math.round(h*rate*100)/100;th+=h;tp+=h*rate});
+ put(sh,'A'+TR,'Total',1,1);put(sh,'B'+TR,'');put(sh,'C'+TR,'',1);put(sh,'D'+TR,'');sh.targets['B'+TR]=th;sh.targets['D'+TR]=Math.round(tp*100)/100;
+ sh.instr=`Work out Gross pay (Hours × Hourly rate) for each employee, then total Hours and Gross pay in row ${TR}. Row 2 is done for you: click D2, then ⤓ Fill down. Totals: =SUM(B2:B${TR-1}) and =SUM(D2:D${TR-1}).`;
+ return sh;
+}
+const SH_GEN={postage:shPostage,packages:shPackages,reconcile:shReconcile,timesheet:shTimesheet};
 function makeSheetSched(n=2){const out=[];for(let k=0;k<n;k++)out.push(ri(30,70)+k*Math.floor(380/n));return out}
 const curSheet=()=>S&&S.sheets.find(s=>s.id===S.shSel);
 function newSheet(){
@@ -3036,8 +3045,9 @@ function ceoEnding(after){
  d.addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b)return;d.remove();if(b.dataset.e==='ngp'){const ppn=ppFor(pension());meta.pp=(meta.pp||0)+ppn;endCareer('Became CEO');meta.ngp=(meta.ngp||0)+1;checkAch();save=fresh(save.name);persist();closeAll();S=null;showLogin()}else after()});
 }
 function pension(){const avg=save.hist.length?save.hist.reduce((a,h)=>a+h.pct,0)/save.hist.length:0;return Math.round(((save.earned||0)*.3+(save.rank+1)*600+save.tDays*25)*(avg/100))}
-const VERSION='1.4.2';
+const VERSION='1.5';
 const NEWS=[
+ ['1.5','Dec 14, 2026',['Every department\'s work was reviewed so each job does what that job really does: the <b>Mailroom</b> books shipments and <b>Customer Care</b> ships replacements (Shipping Desk) instead of safety reports; <b>Accounting</b> and <b>Corporate HQ</b> review contract terms instead of safety reports; <b>Operations</b> handles shipping instead of filing; <b>Warehouse</b> files safety reports instead of booking meetings.','New worksheet: <b>Weekly timesheet</b> (hours × rate = gross pay) for HR, Accounting, Operations, Safety and HQ, replacing postage logs where they didn\'t fit.','Cert requirements were updated to match (for example, the Warehouse Management cert where a job adds shipping, Contract Basics where it adds contract review).']],
  ['1.4.2','Dec 14, 2026',['IT Support no longer does filing. Instead, IT Specialists and up get <b>Account Manager</b>: approve or deny new-hire accounts, shared folder access, accounts for people who are leaving, and admin rights (Handbook section 13).']],
  ['1.4.1','Dec 14, 2026',['Email is now mostly about <b>your own job</b>: about half of all email is questions about your department, and forwarding is down to roughly 1 in 7 (about 1 in 4 in the Mailroom, where routing mail is the job).','The <b>Employee Handbook</b> opens on just the sections for your role. Click 📖 Full Handbook to see everything. Searching always covers the whole Handbook.']],
  ['1.4','Dec 14, 2026',['New <b>right-click menu</b>: right-click any text in the game (names, invoice and tracking numbers, extensions, prices, a whole line, or whatever you\'ve highlighted) to Copy it, then right-click a worksheet cell to Paste. Works in email and Groups reply boxes too, plus Copy and Clear.']],
