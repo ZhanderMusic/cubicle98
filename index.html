@@ -160,6 +160,9 @@ body.quizlock #desk::after{content:'⏸ Quiz in progress: finish it (or close Tr
 .cxi{all:unset;display:flex;justify-content:space-between;gap:16px;padding:4px 18px;cursor:var(--hand,default);white-space:nowrap}.cxi:hover:not([disabled]){background:var(--hl);color:#fff}.cxi[disabled]{color:#808080;text-shadow:1px 1px #fff}.cxi small{color:inherit;opacity:.7}.cxs{border-top:1px solid #808080;border-bottom:1px solid #fff;margin:3px 2px}
 .cp{border-bottom:1px dotted #666;cursor:var(--hand,context-menu)}.cp:hover{background:#fff27a}
 .ttabs{display:flex;flex-wrap:wrap;gap:3px;align-items:center;padding:0 0 6px;flex:none}.ttabs span{font-size:12px;font-weight:700;margin-right:4px}.ttabs .btn{padding:2px 8px;font-size:12px;min-height:0;height:24px}.tthint{font-size:11px;color:#555;margin:4px 8px}
+.hbmode{display:flex;align-items:center;gap:8px;padding:0 0 6px;flex:none;font-size:12px}.hbmode span{flex:1}.hbmode .btn{padding:2px 10px}
+.doc.mine{display:flex;flex-direction:column}.doc.mine>.hsec{order:2;flex:none}.doc.mine>.hsec[data-num='1']{order:0}.doc.mine>.hsec[data-num='12']{order:1}
+.doc.mine .hsec.off,.doc.mine .dg.off{display:none}.doc.mine.searching .hsec.off,.doc.mine.searching .dg.off{display:block}
 .srch{display:flex;align-items:center;gap:6px;padding:0 0 6px;flex:none}.srch input{flex:1;height:26px;padding:2px 6px;font-size:13px}.srch .sc{font-size:12px;color:#444;min-width:70px;text-align:right}.srch .btn{min-width:28px;height:24px;padding:0}
 mark.hl{background:#fff27a;color:inherit;padding:0}mark.hl.on{background:var(--hl);color:#fff;outline:1px solid var(--hl)}
 .doc h3{margin:16px 0 6px;font-size:15px}
@@ -992,8 +995,8 @@ function genPhish(){
  return{fn:n,fm:l+'@'+dom,subj:s,body:b,want:{t:'phish'},why:`This was phishing: it came from @${dom}, not @${DOM}, and ${hint}. Use Report Phishing.`};
 }
 function gen(){
- const r=Math.random(), p=.14+save.rank*.02;
- return r<p?genPhish():r<p+.36?genFwd():r<p+.58?genReply():r<p+.79?genArch():genDel();
+ const r=Math.random(),p=.10+save.rank*.015,f=save.dept==='mail'?.28:.15,q=save.dept==='mail'?.32:.47;
+ return r<p?genPhish():r<p+f?genFwd():r<p+f+q?genReply():r<p+f+q+.13?genArch():genDel();
 }
 const CERTS={
  phish:{n:'Phishing Awareness',sum:'Spot fake senders and scam requests by email and phone.',lesson:['Real company mail only comes from @meridianholdings.com. Lookalikes such as meridianho1dings.com or meridianholdings.co are phishing.','IT will never ask for your password, by email or phone.','Requests for gift cards, wire transfers, fees paid through a link, or bank details are scams.','Use Report Phishing. Never reply to a phishing email or forward it.'],
@@ -1154,7 +1157,7 @@ function siteREP(){
   ["Lost umbrella","I left my umbrella in the lobby yesterday. Where would it end up?",["Check lost and found at the front desk.","Lost items go to Facilities in the basement.","Lost items are thrown out at the end of each day."]],
   ["Early access to the building",`Can I get into the building at ${l.ask} tomorrow to prep for a meeting?`,[`The building opens at ${l.open}, so not before then.`,"Yes, the building is open 24 hours.",`The building opens at ${o[0].open}.`]]];
 }
-function qPick(){const P=PACK[save.dept];if(P&&Math.random()<.7){const[s,b,...o]=R(P.qa);return[s,b,o]}return R(siteREP())}
+function qPick(){const P=PACK[save.dept];if(P&&Math.random()<.85){const[s,b,...o]=R(P.qa);return[s,b,o]}return R(siteREP())}
 function morning(){
  const s=sup(),R0=role(),last=save.hist[save.hist.length-1],base={fn:s.n,fm:s.m,want:{t:'arch'},why:'Your supervisor asked you to archive the morning message once read.'};
  if(save.dIn===0)return{...base,subj:`Welcome aboard: ${R0.t}`,body:`Hi ${save.name},\n\nWelcome to ${D().n}. As ${R0.t}, your work is:\n\n${types().map(t=>`• ${TYPES[t].n} in ${TYPES[t].app} (Handbook ${TYPES[t].hb})`).join('\n')}${typedNew()?`\n\nNew in this role: you write your own email replies${has('call')?' and phone message reasons':''}. Answer from the Handbook in your own words; your greeting and signature are filled in. Your grades and feedback show up in the Sent folder.`:''}\n\nEvery email needs exactly one action before it's due: forward requests to the team that owns them, reply when the Handbook has the answer, archive company announcements, delete outside advertising, and report phishing.\n\nArchive this message to get started.\n\n${s.n}\n${s.t}`};
@@ -2347,13 +2350,29 @@ function dispEvents(root,rerender){
 function renderDisp(b){if(!b.dataset.ev){b.dataset.ev=1;dispEvents(b,()=>renderDisp(b))}b.innerHTML=`<div class="doc sunk">${dispHTML()}</div>`}
 
 /* ---------- other windows ---------- */
+
+const HB_SEC={'2':['mail'],'3':['mail','call'],'4':['mail','call'],'5':['call'],'6':['sheet'],'7':['file'],'8':['cal'],'9':['doc'],'10':['safety'],'14':['ticket'],'15':['contract'],'16':['access'],'17':['ship'],'18':['incident'],'20':['siem'],'21':['vuln'],'22':['cipher']};
+function hbSections(b){
+ const doc=b.querySelector('.doc');if(!doc||doc.dataset.sec)return;doc.dataset.sec=1;let cur=null;
+ [...doc.childNodes].forEach(n=>{if(n.nodeType===1&&n.tagName==='H3'){cur=document.createElement('div');cur.className='hsec';const num=(n.textContent.match(/^(\d+)\./)||[])[1]||'';cur.dataset.num=num;doc.insertBefore(cur,n)}if(cur&&n!==cur)cur.append(n)});
+ const bar=document.createElement('div');bar.className='hbmode';b.insertBefore(bar,doc);
+ bar.addEventListener('click',e=>{if(e.target.closest('[data-hbm]')){S.hbFull=!S.hbFull;hbApply(b)}});hbApply(b);
+}
+function hbApply(b){
+ const doc=b.querySelector('.doc'),bar=b.querySelector('.hbmode');if(!doc||!bar)return;const full=!!(S&&S.hbFull)||!save.started,T=types();
+ doc.classList.toggle('mine',!full);
+ doc.querySelectorAll('.hsec').forEach(x=>{const need=HB_SEC[x.dataset.num];x.classList.toggle('off',!!need&&!need.some(t=>T.includes(t)))});
+ doc.querySelectorAll('.dg').forEach(x=>x.classList.toggle('off',x.dataset.dg!==save.dept));
+ bar.innerHTML=full?`<span>📖 <b>Full Handbook</b>: every section, for every job.</span><button class="btn" data-hbm>Just my job</button>`:`<span>📋 Showing what you need as <b>${esc(role().t)}</b>, ${esc(D().n)}.</span><button class="btn" data-hbm>📖 Full Handbook</button>`;
+ doc.scrollTop=0;
+}
 function addSearch(b,mode){
  const doc=b.querySelector('.doc');if(!doc||b.querySelector('.srch'))return;
  const bar=document.createElement('div');bar.className='srch';bar.innerHTML=`${ico('dir',16)}<input type="search" placeholder="${mode==='filter'?'Search teams, people, extensions…':'Search the Handbook…'}" aria-label="Search" autocomplete="off"><span class="sc"></span><button class="btn" data-sp title="Previous match (Shift+Enter)">▲</button><button class="btn" data-sn title="Next match (Enter)">▼</button>`;
  b.prepend(bar);const inp=bar.querySelector('input'),sc=bar.querySelector('.sc');let hits=[],cur=-1,tm=0;
  const clear=()=>{doc.querySelectorAll('mark.hl').forEach(m=>m.replaceWith(document.createTextNode(m.textContent)));doc.normalize();doc.querySelectorAll('[data-hid]').forEach(x=>{x.hidden=false;delete x.dataset.hid})};
  const go=i=>{if(!hits.length)return;hits.forEach(h=>h.classList.remove('on'));cur=(i+hits.length)%hits.length;const h=hits[cur];h.classList.add('on');h.scrollIntoView({block:'center'});sc.textContent=`${cur+1} of ${hits.length}`};
- const run=()=>{clear();hits=[];cur=-1;const q=inp.value.trim().toLowerCase();if(!q){sc.textContent='';return}
+ const run=()=>{clear();hits=[];cur=-1;const q=inp.value.trim().toLowerCase();doc.classList.toggle('searching',!!q);if(!q){sc.textContent='';return}
   const w=document.createTreeWalker(doc,NodeFilter.SHOW_TEXT),nodes=[];while(w.nextNode())nodes.push(w.currentNode);
   nodes.forEach(n=>{const t=n.nodeValue,l=t.toLowerCase();let i=l.indexOf(q);if(i<0)return;const f=document.createDocumentFragment();let last=0;while(i>=0){f.append(t.slice(last,i));const m=document.createElement('mark');m.className='hl';m.textContent=t.slice(i,i+q.length);f.append(m);last=i+q.length;i=l.indexOf(q,last)}f.append(t.slice(last));n.replaceWith(f)});
   if(mode==='filter')doc.querySelectorAll('tr').forEach(tr=>{if(tr.querySelector('th')||tr.querySelector('mark.hl'))return;tr.hidden=true;tr.dataset.hid=1});
@@ -2384,7 +2403,7 @@ function renderHb(b){
  <h3>10. Safety (Safety Desk)</h3><p><b>Incident reports:</b> classify each incident, then choose the corrective action that removes the cause.</p><ul><li><b>Near miss:</b> nobody was hurt, but someone could have been.</li><li><b>First aid only:</b> cleaning, bandages, ice, cool water or over-the-counter medicine, and back to work the same day.</li><li><b>Recordable injury:</b> medical treatment beyond first aid (stitches, prescription medicine), light or restricted duty, or days away from work.</li><li><b>Emergency:</b> unresponsive, not breathing normally, chest pain or severe bleeding. Call 911 first, then everything else.</li></ul><p><b>Inspections:</b> tick every hazard.</p><ul><li>Fire extinguishers are serviced at least every 12 months.</li><li>Fire doors stay closed. Exit routes stay clear. Exit signs stay lit.</li><li>Keep 18 inches clear below sprinkler heads.</li><li>Never plug a power strip into another power strip. No cords across walkways.</li><li>First aid kits stay stocked. Eyewash stations stay unblocked. Wet floors get a warning sign.</li></ul>
  <h3>11. Reviews and promotions</h3><p>Your supervisor grades every shift. A grade of D or F, or two security incidents in one day, earns a written warning. Three warnings and your employment ends. Each warning is removed from your record one week (5 workdays) after you got it, and you'll be told when it happens.</p>
  <h3>Careers and training</h3><ul><li>Every task you do right earns XP (shown in the taskbar). Each department has its own ladder. Your supervisor offers a promotion at the end of a shift once you meet the next role's requirements: enough XP in your current role, days in role, a B or better review, and any certs (see My Record).</li><li>To change departments, apply for an opening on the <b>Careers</b> board. Openings change every day and can be at any office. Some require relocating, which changes your coworkers and site facts. If you're accepted, you start there the next day.</li><li>The <b>Training</b> app has courses with a 5-question quiz. Each attempt costs a course fee ($60–$250) from your wallet. Score 4 or more to earn the cert. A failed course can be retaken the next day.</li><li>Working in a department, reaching certain ranks, or lifetime totals unlock more starting departments for future careers.</li></ul>
- <h3>12. Department guides</h3><p>Questions about your department's work are answered from its guide.</p>${Object.entries(PACK).map(([k,p])=>`<p><b>${DEPTS[k].n}</b></p><ul>${p.facts.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`).join('')}
+ <h3>12. Department guides</h3><p>Questions about your department's work are answered from its guide.</p>${Object.entries(PACK).map(([k,p])=>`<div class="dg" data-dg="${k}"><p><b>${DEPTS[k].n}</b></p><ul>${p.facts.map(f=>`<li>${esc(f)}</li>`).join('')}</ul></div>`).join('')}
  <h3>14. ServiceDesk (IT tickets)</h3><ul><li><b>P1 Critical:</b> a whole office, or a business-critical system, is down for everyone.</li><li><b>P2 High:</b> a team is blocked, or any security incident (phishing click, stolen device, strange login).</li><li><b>P3 Normal:</b> one person is blocked from working.</li><li><b>P4 Low:</b> requests, questions and minor issues that don't stop work.</li><li>Route to <b>Network Team</b> (Wi-Fi, internet, VPN), <b>Security Team</b> (phishing, malware, lost devices, suspicious logins), <b>Desktop Support</b> (laptops, printers, monitors, accessories), <b>Applications Team</b> (email and business software, installs, crashes) or <b>Service Desk</b> (lockouts and how-to questions).</li></ul>
  <h3>15. Contract Review</h3><ul><li>Automatic renewals: 12 months at a time at most.</li><li>Payment terms: Net 30 or longer. "Due upon receipt", Net 10 and Net 15 break policy.</li><li>Vendor liability cap: at least the total contract value.</li><li>Governing law: Illinois.</li><li>Termination for convenience: 30 days' notice or less.</li><li>Confidentiality: survives at least 3 years after termination.</li><li>Price increases: 5% per year at most.</li></ul>
  <h3>16. Access Control</h3><table class="dt"><tr><th>Area</th><th>Departments allowed</th></tr>${Object.entries(ACCESS).map(([a,ks])=>`<tr><td>${a}</td><td>${ks.map(k=>DEPTS[k].n).join(', ')}</td></tr>`).join('')}</table><ul><li>Approve only when the department is allowed in that area <b>and</b> manager approval is attached.</li><li>Contractors use their sponsoring department and get 1 day of access at most.</li><li>CCTV review: flag every camera note where more people entered than badged in (tailgating).</li></ul>
@@ -2495,7 +2514,7 @@ function updJobs0(){
 const WINS={
  mail:{t:'Outpost Mail',ic:'mail',w:820,h:520,render:renderMail},
  dir:{t:'Company Directory',ic:'dir',w:640,h:420,render:b=>{renderDir(b);addSearch(b,'filter')}},
- hb:{t:'Employee Handbook',ic:'book',w:580,h:500,render:b=>{renderHb(b);addSearch(b,'find')}},
+ hb:{t:'Employee Handbook',ic:'book',w:600,h:520,render:b=>{renderHb(b);hbSections(b);addSearch(b,'find')}},
  rec:{t:'My Record',ic:'rec',w:440,h:480,render:renderRec},
  call:{t:'Meridian Voice',ic:'phone',w:480,h:560,render:renderCall},
  disp:{t:'Display Settings',ic:'dir',w:560,h:600,render:renderDisp},
@@ -2996,8 +3015,9 @@ function ceoEnding(after){
  d.addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b)return;d.remove();if(b.dataset.e==='ngp'){const ppn=ppFor(pension());meta.pp=(meta.pp||0)+ppn;endCareer('Became CEO');meta.ngp=(meta.ngp||0)+1;checkAch();save=fresh(save.name);persist();closeAll();S=null;showLogin()}else after()});
 }
 function pension(){const avg=save.hist.length?save.hist.reduce((a,h)=>a+h.pct,0)/save.hist.length:0;return Math.round(((save.earned||0)*.3+(save.rank+1)*600+save.tDays*25)*(avg/100))}
-const VERSION='1.4';
+const VERSION='1.4.1';
 const NEWS=[
+ ['1.4.1','Dec 14, 2026',['Email is now mostly about <b>your own job</b>: about half of all email is questions about your department, and forwarding is down to roughly 1 in 7 (about 1 in 4 in the Mailroom, where routing mail is the job).','The <b>Employee Handbook</b> opens on just the sections for your role. Click 📖 Full Handbook to see everything. Searching always covers the whole Handbook.']],
  ['1.4','Dec 14, 2026',['New <b>right-click menu</b>: right-click any text in the game (names, invoice and tracking numbers, extensions, prices, a whole line, or whatever you\'ve highlighted) to Copy it, then right-click a worksheet cell to Paste. Works in email and Groups reply boxes too, plus Copy and Clear.']],
  ['1.3.12','Dec 14, 2026',['Easier, faster worksheets: new <b>⤓ Fill down</b> button in SheetWorks; Postage logs have 3–4 rows with the first one filled in as an example; Package logs have 3–4 slips, shorter tracking numbers and the carrier pre-filled; invoices have 5 lines with 1–2 mistakes; every worksheet gets about 20 more minutes; and fewer worksheets arrive per shift.']],
  ['1.3.11','Dec 14, 2026',['Rebalanced the <b>Coworker went home sick</b> event: it now passes you 2 emails and 1 call (was 3 and 2) spread over a few hours, gives everything due in that window (including work you already had) 25 extra minutes, holds back Groups questions, and never lands on an already-busy day (Monday rush, Short-staffed, Month-end close, Deadline day) or late in the shift.']],
